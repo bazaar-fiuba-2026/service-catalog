@@ -1,4 +1,6 @@
 from loguru import logger
+
+from src.main.utils.round_helper import round_up_2
 from src.main.service.model.Product import Product
 from src.main.controller.model.product.request.ProductRequest import ProductRequest
 from src.main.controller.model.product.request.UpdateProductRequest import (
@@ -21,7 +23,7 @@ class ProductsService:
             seller_id=request.sellerId,
             title=request.title,
             description=request.description,
-            price=request.price,
+            price=round_up_2(request.price),
         )
 
         return self.repository.create(product)
@@ -46,7 +48,7 @@ class ProductsService:
             product_id=product_id,
             title=request.title,
             description=request.description,
-            price=request.price,
+            price=round_up_2(request.price),
         )
         if product is None:
             logger.warning(f"Product not found for update id={product_id}")

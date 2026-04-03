@@ -1,5 +1,5 @@
 from psycopg2.extras import RealDictCursor
-from src.main.constants import (
+from src.main.utils.constants import (
     COL_CREATED_AT,
     COL_DESCRIPTION,
     COL_ID,
