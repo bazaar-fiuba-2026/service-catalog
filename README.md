@@ -1,6 +1,6 @@
 # Service Catalog
 
-[![codecov](https://codecov.io/gh/bazaar-fiuba-2026/service-catalog/branch/main/graph/badge.svg)](https://codecov.io/gh/bazaar-fiuba-2026/service-catalog)
+[![Coverage](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/valencorrea/96513e05dd3fd7cfb31e0d6f8aa79423/raw/service-catalog-coverage.json)](https://github.com/bazaar-fiuba-2026/service-catalog/actions)
 
 ## Tabla de contenidos
 - [Introducción](#introducción)
