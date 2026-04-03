@@ -1,0 +1,157 @@
+import pytest
+from unittest.mock import Mock
+from datetime import datetime
+from src.main.service.ProductsService import ProductsService
+from src.main.service.model.Product import Product
+from src.main.controller.model.product.request.ProductRequest import ProductRequest
+from src.main.controller.model.product.request.UpdateProductRequest import (
+    UpdateProductRequest,
+)
+from src.main.errors_middleware.exceptions.NotFoundException import NotFoundError
+
+
+class TestProductsService:
+    @pytest.fixture
+    def products_service(self):
+        mock_repository = Mock()
+        return ProductsService(repository=mock_repository)
+
+    @pytest.fixture
+    def sample_product(self):
+        return Product(
+            id=1,
+            seller_id=1,
+            title="Test Product",
+            description="Test Description",
+            price=99.99,
+            created_at=datetime(2024, 1, 1),
+            updated_at=datetime(2024, 1, 1),
+        )
+
+    def test_create_product_ok(self, products_service, sample_product):
+        rq = ProductRequest(
+            sellerId=1,
+            title="Test Product",
+            description="Test Description",
+            price=99.99,
+        )
+        products_service.repository.create.return_value = sample_product
+
+        result = products_service.create_product(rq)
+
+        assert result == sample_product
+        products_service.repository.create.assert_called_once()
+        call_args = products_service.repository.create.call_args[0][0]
+        assert call_args.seller_id == 1
+        assert call_args.title == "Test Product"
+        assert call_args.description == "Test Description"
+        assert call_args.price == 99.99
+
+    def test_get_all_products_ok(self, products_service, sample_product):
+        expected_products = [sample_product]
+        products_service.repository.get_all.return_value = expected_products
+
+        result = products_service.get_all_products()
+
+        assert result == expected_products
+        products_service.repository.get_all.assert_called_once()
+
+    def test_get_all_products_empty_list_ok(self, products_service):
+        products_service.repository.get_all.return_value = []
+
+        result = products_service.get_all_products()
+
+        assert result == []
+        assert len(result) == 0
+        products_service.repository.get_all.assert_called_once()
+
+    def test_get_many_products_ok(self, products_service):
+        large_list = [
+            Product(
+                id=i,
+                seller_id=1,
+                title=f"Product {i}",
+                description=f"Iteration {i}",
+                price=10.0,
+            )
+            for i in range(1000)
+        ]
+        products_service.repository.get_all.return_value = large_list
+
+        result = products_service.get_all_products()
+        assert len(result) == 1000
+
+    def test_get_product_by_id_ok(self, products_service, sample_product):
+        product_id = 1
+        products_service.repository.get_by_id.return_value = sample_product
+
+        result = products_service.get_product_by_id(product_id)
+
+        assert result == sample_product
+        products_service.repository.get_by_id.assert_called_once_with(product_id)
+
+    def test_get_product_by_id_not_found_error(self, products_service):
+        product_id = 999
+        products_service.repository.get_by_id.return_value = None
+
+        with pytest.raises(NotFoundError) as exc_info:
+            products_service.get_product_by_id(product_id)
+
+        assert f"Product with id {product_id} not found" in str(exc_info.value)
+        products_service.repository.get_by_id.assert_called_once_with(product_id)
+
+    def test_update_product_ok(self, products_service, sample_product):
+        product_id = 1
+        rq = UpdateProductRequest(
+            title="Updated Title", description="Updated Description", price=149.99
+        )
+        updated_product = Product(
+            id=product_id,
+            seller_id=sample_product.seller_id,
+            title=rq.title,
+            description=rq.description,
+            price=rq.price,
+            created_at=sample_product.created_at,
+            updated_at=datetime(2024, 1, 2),
+        )
+        products_service.repository.update.return_value = updated_product
+
+        result = products_service.update_product(product_id, rq)
+
+        assert result == updated_product
+        products_service.repository.update.assert_called_once_with(
+            product_id=product_id,
+            title=rq.title,
+            description=rq.description,
+            price=rq.price,
+        )
+
+    def test_update_product_not_found_error(self, products_service):
+        product_id = 999
+        request = UpdateProductRequest(
+            title="Updated Title", description="Updated Description", price=149.99
+        )
+        products_service.repository.update.return_value = None
+
+        with pytest.raises(NotFoundError) as exc_info:
+            products_service.update_product(product_id, request)
+
+        assert f"Product with id {product_id} not found" in str(exc_info.value)
+
+    def test_delete_product_ok(self, products_service):
+        product_id = 1
+        products_service.repository.delete_by_id.return_value = True
+
+        products_service.delete_product(product_id)
+
+        products_service.repository.delete_by_id.assert_called_once_with(product_id)
+
+    def test_delete_product_not_found_error(self, products_service):
+        product_id = 999
+        products_service.repository.delete_by_id.return_value = False
+
+        with pytest.raises(NotFoundError) as exc_info:
+            products_service.delete_product(product_id)
+
+        assert f"Product with id {product_id} not found" in str(exc_info.value)
+        products_service.repository.delete_by_id.assert_called_once_with(product_id)
