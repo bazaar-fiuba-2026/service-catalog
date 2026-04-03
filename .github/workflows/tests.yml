@@ -47,10 +47,22 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run tests with coverage
-        run: pytest src/test/unit_tests -v --cov=src/main --cov-report=xml
+        run: pytest src/test/unit_tests -v --cov=src/main --cov-report=json
 
-      - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v5
+      - name: Extract coverage percentage
+        run: |
+          COVERAGE=$(jq '.totals.percent_covered' coverage.json | awk '{printf "%.1f", $1}')
+          echo "COVERAGE=$COVERAGE" >> $GITHUB_ENV
+
+      - name: Update coverage badge
+        if: github.ref == 'refs/heads/main'
+        uses: schneegans/dynamic-badges-action@v1.7.0
         with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: coverage.xml
+          auth: ${{ secrets.GIST_TOKEN }}
+          gistID: 96513e05dd3fd7cfb31e0d6f8aa79423
+          filename: ${{ github.event.repository.name }}-coverage.json
+          label: Coverage
+          message: ${{ env.COVERAGE }}%
+          valColorRange: ${{ env.COVERAGE }}
+          maxColorRange: 100
+          minColorRange: 0
