@@ -59,7 +59,7 @@ jobs:
         uses: schneegans/dynamic-badges-action@v1.7.0
         with:
           auth: ${{ secrets.GIST_TOKEN }}
-          gistID: 96513e05dd3fd7cfb31e0d6f8aa79423
+          gistID: 48aa72bc1e9a1d59a0da4d7f86f80fb9
           filename: ${{ github.event.repository.name }}-coverage.json
           label: Coverage
           message: ${{ env.COVERAGE }}%
