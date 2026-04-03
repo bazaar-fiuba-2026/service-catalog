@@ -2,7 +2,7 @@ import os
 import psycopg2
 from pathlib import Path
 from loguru import logger
-from src.main.constants import (
+from src.main.utils.constants import (
     PRODUCT_QUERIES_SUBDIRECTORY,
     QUERY_CREATE_TABLE_PRODUCTS,
 )
