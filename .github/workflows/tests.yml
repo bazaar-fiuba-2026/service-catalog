@@ -4,11 +4,11 @@ on:
   push:
     branches:
       - main
-      - developt
+      - develop
   pull_request:
     branches:
       - main
-      - developt
+      - develop
 
 jobs:
   lint:
