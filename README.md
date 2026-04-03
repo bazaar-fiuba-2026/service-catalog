@@ -1,11 +1,13 @@
 # Service Catalog
 
+[![codecov](https://codecov.io/gh/bazaar-fiuba-2026/service-catalog/branch/main/graph/badge.svg)](https://codecov.io/gh/bazaar-fiuba-2026/service-catalog)
+
 ## Tabla de contenidos
 - [Introducción](#introducción)
 - [Pre-requisitos](#pre-requisitos)
+- [Como correr el proyecto](#como-correr-el-proyecto)
 - [API Reference](#api-reference)
 - [Testing](#testing)
-- [Como correr el proyecto](#como-correr-el-proyecto)
 - [Decisiones de diseño y detalles de implementación](#decisiones-de-diseño-y-detalles-de-implementación)
 
 ---
@@ -257,6 +259,42 @@ Los errores siguen el formato RFC 7807:
   "status": 404,
   "detail": "Product with id 99 not found"
 }
+```
+
+---
+
+## Como correr el proyecto
+
+Copiá el archivo de ejemplo y completá las variables de entorno:
+
+```bash
+cp .env-example .env
+```
+
+### Levantar la aplicación
+
+```bash
+make up
+```
+
+Esto construye la imagen y levanta la app junto con la base de datos PostgreSQL. La API queda disponible en `http://localhost:8080`.
+
+### Detener la aplicación
+
+```bash
+make down
+```
+
+### Formatear el código
+
+```bash
+make format
+```
+
+### Verificar formato sin modificar archivos
+
+```bash
+make format-check
 ```
 
 ---
