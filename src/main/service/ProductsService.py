@@ -23,7 +23,7 @@ class ProductsService:
             seller_id=request.sellerId,
             title=request.title,
             description=request.description,
-            price=round_up_2(request.price),
+            price=round_up_2(float(request.price)),
         )
 
         return self.repository.create(product)
@@ -48,7 +48,7 @@ class ProductsService:
             product_id=product_id,
             title=request.title,
             description=request.description,
-            price=round_up_2(request.price),
+            price=round_up_2(float(request.price)),
         )
         if product is None:
             logger.warning(f"Product not found for update id={product_id}")
