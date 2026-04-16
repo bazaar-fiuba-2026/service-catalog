@@ -373,6 +373,43 @@ class TestProductsIntegration:
         update_resp = client.put(f"/products/{product_id}", json=update_payload)
         assert update_resp.status_code == 400
 
+    def test_create_product_with_integer_price_returns_201(
+        self,
+        client: TestClient,
+    ):
+        payload = {
+            "sellerId": 1,
+            "title": "Prod con price entero",
+            "description": "Desc",
+            "price": 9,
+        }
+        resp = client.post("/products", json=payload)
+        assert resp.status_code == 201
+        assert resp.json()["data"]["price"] == 9.0
+
+    def test_update_product_with_integer_price_returns_200(
+        self,
+        client: TestClient,
+    ):
+        create_payload = {
+            "sellerId": 1,
+            "title": "Prod a actualizar",
+            "description": "Desc",
+            "price": 25.0,
+        }
+        create_resp = client.post("/products", json=create_payload)
+        assert create_resp.status_code == 201
+        product_id = create_resp.json()["data"]["id"]
+
+        update_payload = {
+            "title": "Prod actualizado",
+            "description": "Desc act",
+            "price": 5,
+        }
+        update_resp = client.put(f"/products/{product_id}", json=update_payload)
+        assert update_resp.status_code == 200
+        assert update_resp.json()["data"]["price"] == 5.0
+
 
 class TestProductsRoundingIntegration:
     def test_create_product_price_always_rounds_up_to_two_decimals(
@@ -389,6 +426,22 @@ class TestProductsRoundingIntegration:
         assert resp.status_code == 201
         data = resp.json()["data"]
         assert data["price"] == 5.56
+
+    def test_create_product_with_integer_price_is_stored_as_float(
+        self,
+        client: TestClient,
+    ):
+        payload = {
+            "sellerId": 1,
+            "title": "Prod price entero",
+            "description": "Desc",
+            "price": 7,  # entero, debe guardarse como 7.0
+        }
+        resp = client.post("/products", json=payload)
+        assert resp.status_code == 201
+        data = resp.json()["data"]
+        assert data["price"] == 7.0
+        assert isinstance(data["price"], float)
 
     def test_products_post_with_text_plain_returns_400(self, client: TestClient):
         resp = client.post(
