@@ -1,4 +1,6 @@
-from pydantic import BaseModel, StrictFloat, StrictInt, Field
+from typing import Union
+
+from pydantic import BaseModel, StrictInt, Field
 from pydantic.functional_validators import field_validator
 from src.main.errors_middleware.exceptions.BadRequestException import (
     BadRequestException,
@@ -11,7 +13,7 @@ class ProductRequest(BaseModel):
     sellerId: StrictInt
     title: str
     description: str
-    price: StrictFloat
+    price: Union[float, int]
 
     @field_validator("title", mode="before")
     @classmethod
@@ -37,6 +39,6 @@ class ProductRequest(BaseModel):
     @field_validator("price", mode="before")
     @classmethod
     def validate_price(cls, v):
-        if isinstance(v, (bool, int, str)):
+        if isinstance(v, (bool, str)):
             raise BadRequestException("Price must be a float (e.g., 234.00)")
         return v
