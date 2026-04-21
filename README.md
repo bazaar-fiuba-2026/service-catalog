@@ -1,6 +1,6 @@
 # Service Catalog
 
-[![Coverage](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/valencorrea/96513e05dd3fd7cfb31e0d6f8aa79423/raw/service-catalog-coverage.json)](https://github.com/bazaar-fiuba-2026/service-catalog/actions)
+[![Coverage](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/valencorrea/48aa72bc1e9a1d59a0da4d7f86f80fb9/raw/service-catalog-coverage.json)](https://github.com/bazaar-fiuba-2026/service-catalog/actions)
 
 ## Tabla de contenidos
 - [Introducción](#introducción)
