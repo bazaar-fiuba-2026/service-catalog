@@ -3,7 +3,9 @@ from unittest.mock import Mock
 from datetime import datetime
 from src.main.service.StockService import StockService
 from src.main.service.model.Stock import Stock
-from src.main.errors_middleware.exceptions.BadRequestException import BadRequestException
+from src.main.errors_middleware.exceptions.BadRequestException import (
+    BadRequestException,
+)
 from src.main.errors_middleware.exceptions.NotFoundException import NotFoundError
 
 
@@ -77,7 +79,9 @@ class TestStockService:
         with pytest.raises(BadRequestException):
             stock_service.adjust_stock(1, "add", 5)
 
-    def test_adjust_stock_decrease_below_zero_raises_bad_request(self, stock_service, sample_stock):
+    def test_adjust_stock_decrease_below_zero_raises_bad_request(
+        self, stock_service, sample_stock
+    ):
         stock_service.repository.get_by_product_id.return_value = sample_stock
 
         with pytest.raises(BadRequestException):
@@ -85,13 +89,17 @@ class TestStockService:
 
         stock_service.repository.update.assert_not_called()
 
-    def test_adjust_stock_invalid_amount_raises_bad_request(self, stock_service, sample_stock):
+    def test_adjust_stock_invalid_amount_raises_bad_request(
+        self, stock_service, sample_stock
+    ):
         stock_service.repository.get_by_product_id.return_value = sample_stock
 
         with pytest.raises(BadRequestException):
             stock_service.adjust_stock(1, "increase", 0)
 
-    def test_adjust_stock_boolean_amount_raises_bad_request(self, stock_service, sample_stock):
+    def test_adjust_stock_boolean_amount_raises_bad_request(
+        self, stock_service, sample_stock
+    ):
         stock_service.repository.get_by_product_id.return_value = sample_stock
 
         with pytest.raises(BadRequestException):

@@ -7,7 +7,9 @@ from src.main.controller.model.product.request.ProductsRequestValidator import (
     validate_create_product,
     validate_update_product,
 )
-from src.main.errors_middleware.exceptions.BadRequestException import BadRequestException
+from src.main.errors_middleware.exceptions.BadRequestException import (
+    BadRequestException,
+)
 
 
 def make_create_request(**overrides):

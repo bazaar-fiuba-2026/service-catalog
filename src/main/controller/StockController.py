@@ -1,5 +1,7 @@
 from fastapi import APIRouter, Depends
-from src.main.controller.model.stock.request.StockAdjustRequest import StockAdjustRequest
+from src.main.controller.model.stock.request.StockAdjustRequest import (
+    StockAdjustRequest,
+)
 from src.main.controller.model.stock.response.StockResponse import StockResponse
 from src.main.controller.model.stock.response.StockDataResponse import StockDataResponse
 from src.main.service.StockService import StockService

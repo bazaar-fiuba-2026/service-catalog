@@ -1,6 +1,8 @@
 from pydantic import BaseModel
 from pydantic.functional_validators import field_validator
-from src.main.errors_middleware.exceptions.BadRequestException import BadRequestException
+from src.main.errors_middleware.exceptions.BadRequestException import (
+    BadRequestException,
+)
 
 
 class StockAdjustRequest(BaseModel):

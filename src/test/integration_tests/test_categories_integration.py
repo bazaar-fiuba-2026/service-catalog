@@ -55,7 +55,9 @@ class TestCategoriesIntegration:
         response = client.delete("/categories/99999")
         assert response.status_code == 404
 
-    def test_delete_category_with_assigned_products_returns_409(self, client: TestClient):
+    def test_delete_category_with_assigned_products_returns_409(
+        self, client: TestClient
+    ):
         create_cat = client.post("/categories", json={"name": "ConProductos"})
         category_id = create_cat.json()["data"]["id"]
 

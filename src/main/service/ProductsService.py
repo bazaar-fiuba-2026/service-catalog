@@ -4,10 +4,14 @@ from loguru import logger
 from src.main.utils.round_helper import round_up_2
 from src.main.service.model.Product import Product
 from src.main.controller.model.product.request.ProductRequest import ProductRequest
-from src.main.controller.model.product.request.UpdateProductRequest import UpdateProductRequest
+from src.main.controller.model.product.request.UpdateProductRequest import (
+    UpdateProductRequest,
+)
 from src.main.repository.ProductRepository import ProductRepository
 from src.main.repository.CategoryRepository import CategoryRepository
-from src.main.errors_middleware.exceptions.BadRequestException import BadRequestException
+from src.main.errors_middleware.exceptions.BadRequestException import (
+    BadRequestException,
+)
 from src.main.errors_middleware.exceptions.NotFoundException import NotFoundError
 from src.main.utils.constants import DEFAULT_CATEGORY_NAME
 
@@ -48,6 +52,7 @@ class ProductsService:
         created = self.repository.create(product)
         if request.stock is not None:
             from src.main.service.StockService import StockService
+
             stock = StockService().create_stock(created.id, request.stock)
             created.stock = stock.quantity
         return created
@@ -85,7 +90,9 @@ class ProductsService:
         if request.category_id is not None:
             category = self.category_repository.get_by_id(request.category_id)
             if category is None:
-                raise BadRequestException(f"Category with id {request.category_id} not found")
+                raise BadRequestException(
+                    f"Category with id {request.category_id} not found"
+                )
             category_id = request.category_id
         product = self.repository.update(
             product_id=product_id,

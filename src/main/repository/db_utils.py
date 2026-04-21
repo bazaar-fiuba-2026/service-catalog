@@ -42,7 +42,9 @@ def init_database():
         cur = conn.cursor()
 
         logger.info("Creating categories table")
-        cur.execute(load_query(QUERY_CREATE_TABLE_CATEGORIES, CATEGORY_QUERIES_SUBDIRECTORY))
+        cur.execute(
+            load_query(QUERY_CREATE_TABLE_CATEGORIES, CATEGORY_QUERIES_SUBDIRECTORY)
+        )
 
         logger.info("Seeding default category")
         cur.execute(
@@ -51,10 +53,14 @@ def init_database():
         )
 
         logger.info("Creating products table")
-        cur.execute(load_query(QUERY_CREATE_TABLE_PRODUCTS, PRODUCT_QUERIES_SUBDIRECTORY))
+        cur.execute(
+            load_query(QUERY_CREATE_TABLE_PRODUCTS, PRODUCT_QUERIES_SUBDIRECTORY)
+        )
 
         logger.info("Migrating products columns (image_url, category_id)")
-        cur.execute("ALTER TABLE products ADD COLUMN IF NOT EXISTS image_url VARCHAR(500)")
+        cur.execute(
+            "ALTER TABLE products ADD COLUMN IF NOT EXISTS image_url VARCHAR(500)"
+        )
         cur.execute(
             "ALTER TABLE products ADD COLUMN IF NOT EXISTS category_id INTEGER REFERENCES categories(id)"
         )

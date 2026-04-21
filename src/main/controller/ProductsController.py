@@ -1,10 +1,16 @@
 from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from src.main.controller.model.product.request.ProductRequest import ProductRequest
-from src.main.controller.model.product.request.UpdateProductRequest import UpdateProductRequest
+from src.main.controller.model.product.request.UpdateProductRequest import (
+    UpdateProductRequest,
+)
 from src.main.controller.model.product.response.ProductResponse import ProductResponse
-from src.main.controller.model.product.response.ProductDataResponse import ProductDataResponse
-from src.main.controller.model.product.response.ProductListDataResponse import ProductListDataResponse
+from src.main.controller.model.product.response.ProductDataResponse import (
+    ProductDataResponse,
+)
+from src.main.controller.model.product.response.ProductListDataResponse import (
+    ProductListDataResponse,
+)
 from src.main.service.ProductsService import ProductsService
 from src.main.controller.model.product.request.ProductsRequestValidator import (
     validate_create_product,

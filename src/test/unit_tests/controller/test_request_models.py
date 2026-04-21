@@ -3,7 +3,9 @@ from src.main.controller.model.product.request.ProductRequest import ProductRequ
 from src.main.controller.model.product.request.UpdateProductRequest import (
     UpdateProductRequest,
 )
-from src.main.errors_middleware.exceptions.BadRequestException import BadRequestException
+from src.main.errors_middleware.exceptions.BadRequestException import (
+    BadRequestException,
+)
 
 
 class TestProductRequest:

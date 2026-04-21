@@ -62,7 +62,9 @@ class CategoryRepository:
                 return deleted
 
     def count_products(self, category_id: int) -> int:
-        query = load_query(QUERY_COUNT_PRODUCTS_BY_CATEGORY, CATEGORY_QUERIES_SUBDIRECTORY)
+        query = load_query(
+            QUERY_COUNT_PRODUCTS_BY_CATEGORY, CATEGORY_QUERIES_SUBDIRECTORY
+        )
         with get_db_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute(query, (category_id,))

@@ -1,7 +1,9 @@
 from loguru import logger
 from src.main.service.model.Stock import Stock
 from src.main.repository.StockRepository import StockRepository
-from src.main.errors_middleware.exceptions.BadRequestException import BadRequestException
+from src.main.errors_middleware.exceptions.BadRequestException import (
+    BadRequestException,
+)
 from src.main.errors_middleware.exceptions.NotFoundException import NotFoundError
 
 
@@ -25,7 +27,9 @@ class StockService:
         return stock
 
     def adjust_stock(self, product_id: int, operation: str, amount: int) -> Stock:
-        logger.info(f"Adjusting stock product_id={product_id} operation={operation} amount={amount}")
+        logger.info(
+            f"Adjusting stock product_id={product_id} operation={operation} amount={amount}"
+        )
         if operation not in ("increase", "decrease"):
             raise BadRequestException("Operation must be 'increase' or 'decrease'")
         if not isinstance(amount, int) or isinstance(amount, bool) or amount <= 0:

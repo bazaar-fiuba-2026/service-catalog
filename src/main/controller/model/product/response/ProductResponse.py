@@ -27,7 +27,9 @@ class ProductResponse(BaseModel):
     def from_(product: Product) -> "ProductResponse":
         category = None
         if product.category_id is not None and product.category_name is not None:
-            category = CategoryInProductResponse(id=product.category_id, name=product.category_name)
+            category = CategoryInProductResponse(
+                id=product.category_id, name=product.category_name
+            )
         return ProductResponse(
             id=product.id,
             sellerId=product.seller_id,

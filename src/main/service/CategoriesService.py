@@ -1,7 +1,9 @@
 from loguru import logger
 from src.main.service.model.Category import Category
 from src.main.repository.CategoryRepository import CategoryRepository
-from src.main.errors_middleware.exceptions.BadRequestException import BadRequestException
+from src.main.errors_middleware.exceptions.BadRequestException import (
+    BadRequestException,
+)
 from src.main.errors_middleware.exceptions.ConflictException import ConflictException
 from src.main.errors_middleware.exceptions.NotFoundException import NotFoundError
 from src.main.utils.constants import DEFAULT_CATEGORY_NAME
@@ -31,7 +33,9 @@ class CategoriesService:
         if category is None:
             raise NotFoundError(f"Category with id {category_id} not found")
         if category.name == DEFAULT_CATEGORY_NAME:
-            raise BadRequestException(f"The '{DEFAULT_CATEGORY_NAME}' category cannot be deleted")
+            raise BadRequestException(
+                f"The '{DEFAULT_CATEGORY_NAME}' category cannot be deleted"
+            )
         count = self.repository.count_products(category_id)
         if count > 0:
             raise ConflictException(

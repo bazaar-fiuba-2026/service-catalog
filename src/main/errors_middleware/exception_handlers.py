@@ -3,7 +3,9 @@ from fastapi.responses import JSONResponse
 from loguru import logger
 from src.main.utils.constants import ERROR_MEDIA_TYPE
 from src.main.errors_middleware.exceptions.NotFoundException import NotFoundError
-from src.main.errors_middleware.exceptions.BadRequestException import BadRequestException
+from src.main.errors_middleware.exceptions.BadRequestException import (
+    BadRequestException,
+)
 from src.main.errors_middleware.exceptions.ConflictException import ConflictException
 from src.main.errors_middleware.exception_mappers import ErrorMapper
 

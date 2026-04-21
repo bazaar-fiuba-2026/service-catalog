@@ -459,7 +459,9 @@ class TestProductsRoundingIntegration:
 
 
 class TestProductsNewFieldsIntegration:
-    def test_create_product_without_category_defaults_to_otros(self, client: TestClient):
+    def test_create_product_without_category_defaults_to_otros(
+        self, client: TestClient
+    ):
         response = client.post(
             "/products",
             json={
@@ -523,7 +525,9 @@ class TestProductsNewFieldsIntegration:
             json={"title": "Actualizado", "description": "Desc", "price": 15.0},
         )
         assert update_response.status_code == 200
-        assert update_response.json()["data"]["imageUrl"] == "https://example.com/img.jpg"
+        assert (
+            update_response.json()["data"]["imageUrl"] == "https://example.com/img.jpg"
+        )
 
 
 class TestProductsFilteringIntegration:
@@ -634,7 +638,9 @@ class TestProductsFilteringIntegration:
     def test_search_and_category_combined(self, client: TestClient):
         setup = self._setup_products(client)
 
-        response = client.get(f"/products?search=teclado&category_id={setup['category_id']}")
+        response = client.get(
+            f"/products?search=teclado&category_id={setup['category_id']}"
+        )
         assert response.status_code == 200
         data = response.json()["data"]
         assert len(data) == 1
@@ -643,7 +649,9 @@ class TestProductsFilteringIntegration:
     def test_category_and_in_stock_combined(self, client: TestClient):
         setup = self._setup_products(client)
 
-        response = client.get(f"/products?category_id={setup['category_id']}&in_stock=true")
+        response = client.get(
+            f"/products?category_id={setup['category_id']}&in_stock=true"
+        )
         assert response.status_code == 200
         data = response.json()["data"]
         assert len(data) == 1

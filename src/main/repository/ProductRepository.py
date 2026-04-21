@@ -84,7 +84,9 @@ class ProductRepository:
         def fragment(name):
             return load_query(name, PRODUCT_QUERIES_SUBDIRECTORY).strip()
 
-        base = load_query(QUERY_GET_PRODUCTS_FILTERED_BASE, PRODUCT_QUERIES_SUBDIRECTORY)
+        base = load_query(
+            QUERY_GET_PRODUCTS_FILTERED_BASE, PRODUCT_QUERIES_SUBDIRECTORY
+        )
         conditions = []
         params = []
 
@@ -147,7 +149,9 @@ class ProductRepository:
                 conn.commit()
 
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                select_query = load_query(QUERY_GET_PRODUCT_BY_ID, PRODUCT_QUERIES_SUBDIRECTORY)
+                select_query = load_query(
+                    QUERY_GET_PRODUCT_BY_ID, PRODUCT_QUERIES_SUBDIRECTORY
+                )
                 cur.execute(select_query, (product_id,))
                 row = cur.fetchone()
                 return self._row_to_product(row) if row else None

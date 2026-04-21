@@ -15,7 +15,9 @@ from src.main.errors_middleware.exception_handlers import (
     conflict_handler,
 )
 from src.main.errors_middleware.exceptions.NotFoundException import NotFoundError
-from src.main.errors_middleware.exceptions.BadRequestException import BadRequestException
+from src.main.errors_middleware.exceptions.BadRequestException import (
+    BadRequestException,
+)
 from src.main.errors_middleware.exceptions.ConflictException import ConflictException
 from src.main.errors_middleware.exception_mappers import ErrorMapper
 from src.main.utils.constants import ERROR_MEDIA_TYPE
