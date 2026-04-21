@@ -1,10 +1,8 @@
-from typing import Union
+from typing import Optional, Union
 
 from pydantic import BaseModel, StrictInt, Field
 from pydantic.functional_validators import field_validator
-from src.main.errors_middleware.exceptions.BadRequestException import (
-    BadRequestException,
-)
+from src.main.errors_middleware.exceptions.BadRequestException import BadRequestException
 
 
 class ProductRequest(BaseModel):
@@ -14,6 +12,9 @@ class ProductRequest(BaseModel):
     title: str
     description: str
     price: Union[float, int]
+    image_url: Optional[str] = None
+    category_id: Optional[int] = None
+    stock: Optional[int] = None
 
     @field_validator("title", mode="before")
     @classmethod
@@ -41,4 +42,13 @@ class ProductRequest(BaseModel):
     def validate_price(cls, v):
         if isinstance(v, (bool, str)):
             raise BadRequestException("Price must be a float (e.g., 234.00)")
+        return v
+
+    @field_validator("stock", mode="before")
+    @classmethod
+    def validate_stock(cls, v):
+        if v is None:
+            return v
+        if isinstance(v, bool) or not isinstance(v, int):
+            raise BadRequestException("Stock must be a non-negative integer")
         return v

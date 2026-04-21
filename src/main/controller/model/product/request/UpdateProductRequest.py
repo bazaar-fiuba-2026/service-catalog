@@ -1,16 +1,16 @@
-from typing import Union
+from typing import Optional, Union
 
 from pydantic import BaseModel, Field
 from pydantic.functional_validators import field_validator
-from src.main.errors_middleware.exceptions.BadRequestException import (
-    BadRequestException,
-)
+from src.main.errors_middleware.exceptions.BadRequestException import BadRequestException
 
 
 class UpdateProductRequest(BaseModel):
     title: str
     description: str
     price: Union[float, int] = Field(..., json_schema_extra={"example": 0.01})
+    image_url: Optional[str] = None
+    category_id: Optional[int] = None
 
     @field_validator("title", mode="before")
     @classmethod
