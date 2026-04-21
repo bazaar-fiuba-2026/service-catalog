@@ -14,7 +14,14 @@ class TestProductsService:
     @pytest.fixture
     def products_service(self):
         mock_repository = Mock()
-        return ProductsService(repository=mock_repository)
+        mock_category_repository = Mock()
+        from src.main.service.model.Category import Category
+
+        mock_category_repository.get_by_name.return_value = Category(id=1, name="Otros")
+        return ProductsService(
+            repository=mock_repository,
+            category_repository=mock_category_repository,
+        )
 
     @pytest.fixture
     def sample_product(self):
@@ -124,6 +131,8 @@ class TestProductsService:
             title=rq.title,
             description=rq.description,
             price=rq.price,
+            image_url=None,
+            category_id=None,
         )
 
     def test_update_product_not_found_error(self, products_service):
