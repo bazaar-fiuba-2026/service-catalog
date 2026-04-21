@@ -1,0 +1,1 @@
+(p.title ILIKE %s OR p.description ILIKE %s)

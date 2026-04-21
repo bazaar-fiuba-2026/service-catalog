@@ -3,8 +3,13 @@ import psycopg2
 from pathlib import Path
 from loguru import logger
 from src.main.utils.constants import (
+    CATEGORY_QUERIES_SUBDIRECTORY,
     PRODUCT_QUERIES_SUBDIRECTORY,
+    QUERY_CREATE_TABLE_CATEGORIES,
     QUERY_CREATE_TABLE_PRODUCTS,
+    STOCK_QUERIES_SUBDIRECTORY,
+    QUERY_CREATE_TABLE_STOCK,
+    DEFAULT_CATEGORY_NAME,
 )
 
 
@@ -29,21 +34,45 @@ def load_query(filename: str, subdirectory: str) -> str:
         return f.read()
 
 
-# todo log
 def init_database():
-    """Create application tables."""
+    """Create application tables and run migrations."""
     logger.info("Opening database connection")
     conn = get_db_connection()
-    table_creation_queries = [
-        (QUERY_CREATE_TABLE_PRODUCTS, PRODUCT_QUERIES_SUBDIRECTORY),
-    ]
-
     try:
         cur = conn.cursor()
-        for filename, subdirectory in table_creation_queries:
-            logger.info(f"Executing database init query {filename}")
-            query = load_query(filename, subdirectory)
-            cur.execute(query)
+
+        logger.info("Creating categories table")
+        cur.execute(
+            load_query(QUERY_CREATE_TABLE_CATEGORIES, CATEGORY_QUERIES_SUBDIRECTORY)
+        )
+
+        logger.info("Seeding default category")
+        cur.execute(
+            "INSERT INTO categories (name) VALUES (%s) ON CONFLICT (name) DO NOTHING",
+            (DEFAULT_CATEGORY_NAME,),
+        )
+
+        logger.info("Creating products table")
+        cur.execute(
+            load_query(QUERY_CREATE_TABLE_PRODUCTS, PRODUCT_QUERIES_SUBDIRECTORY)
+        )
+
+        logger.info("Migrating products columns (image_url, category_id)")
+        cur.execute(
+            "ALTER TABLE products ADD COLUMN IF NOT EXISTS image_url VARCHAR(500)"
+        )
+        cur.execute(
+            "ALTER TABLE products ADD COLUMN IF NOT EXISTS category_id INTEGER REFERENCES categories(id)"
+        )
+        cur.execute(
+            "UPDATE products SET category_id = (SELECT id FROM categories WHERE name = %s) WHERE category_id IS NULL",
+            (DEFAULT_CATEGORY_NAME,),
+        )
+        cur.execute("ALTER TABLE products ALTER COLUMN category_id SET NOT NULL")
+
+        logger.info("Creating product_stock table")
+        cur.execute(load_query(QUERY_CREATE_TABLE_STOCK, STOCK_QUERIES_SUBDIRECTORY))
+
         conn.commit()
         logger.info("Database initialization finished ok")
     except Exception as e:

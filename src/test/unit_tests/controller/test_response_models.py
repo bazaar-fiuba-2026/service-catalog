@@ -1,0 +1,67 @@
+import pytest
+from datetime import datetime
+from src.main.service.model.Product import Product
+from src.main.controller.model.product.response.ProductResponse import ProductResponse
+from src.main.controller.model.product.response.ProductDataResponse import (
+    ProductDataResponse,
+)
+from src.main.controller.model.product.response.ProductListDataResponse import (
+    ProductListDataResponse,
+)
+
+
+class TestProductResponse:
+    @pytest.fixture
+    def sample_product(self):
+        return Product(
+            id=1,
+            seller_id=2,
+            title="Test",
+            description="Desc",
+            price=5.555,
+            created_at=datetime(2024, 1, 1),
+            updated_at=datetime(2024, 1, 2),
+        )
+
+    def test_from_maps_all_fields(self, sample_product):
+        response = ProductResponse.from_(sample_product)
+        assert response.id == 1
+        assert response.sellerId == 2
+        assert response.title == "Test"
+        assert response.description == "Desc"
+        assert response.createdAt == datetime(2024, 1, 1)
+        assert response.updatedAt == datetime(2024, 1, 2)
+
+    def test_from_applies_round_up_to_price(self, sample_product):
+        response = ProductResponse.from_(sample_product)
+        assert response.price == 5.56
+
+    def test_from_integer_price(self):
+        product = Product(id=1, seller_id=1, title="T", description="D", price=7)
+        response = ProductResponse.from_(product)
+        assert response.price == 7.0
+
+
+class TestProductDataResponse:
+    def test_wraps_single_response(self):
+        product = Product(id=1, seller_id=1, title="T", description="D", price=10.0)
+        inner = ProductResponse.from_(product)
+        wrapper = ProductDataResponse(data=inner)
+        assert wrapper.data == inner
+
+
+class TestProductListDataResponse:
+    def test_wraps_list_of_responses(self):
+        products = [
+            Product(id=i, seller_id=1, title=f"P{i}", description="D", price=10.0)
+            for i in range(1, 3)
+        ]
+        responses = [ProductResponse.from_(p) for p in products]
+        wrapper = ProductListDataResponse(data=responses)
+        assert len(wrapper.data) == 2
+        assert wrapper.data[0].id == 1
+        assert wrapper.data[1].id == 2
+
+    def test_wraps_empty_list(self):
+        wrapper = ProductListDataResponse(data=[])
+        assert wrapper.data == []

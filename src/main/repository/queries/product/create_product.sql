@@ -1,3 +1,11 @@
-INSERT INTO products (seller_id, title, description, price)
-VALUES (%s, %s, %s, %s)
-RETURNING id, seller_id, title, description, price, created_at, updated_at
+WITH new_product AS (
+    INSERT INTO products (seller_id, title, description, price, image_url, category_id)
+    VALUES (%s, %s, %s, %s, %s, %s)
+    RETURNING id, seller_id, title, description, price, image_url, category_id, created_at, updated_at
+)
+SELECT np.id, np.seller_id, np.title, np.description, np.price, np.image_url,
+       np.category_id, c.name AS category_name,
+       np.created_at, np.updated_at,
+       NULL::integer AS quantity
+FROM new_product np
+LEFT JOIN categories c ON np.category_id = c.id

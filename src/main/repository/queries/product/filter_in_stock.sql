@@ -1,0 +1,1 @@
+ps.quantity > 0

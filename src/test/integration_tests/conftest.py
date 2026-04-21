@@ -3,6 +3,7 @@ import psycopg2
 import pytest
 from fastapi.testclient import TestClient
 from src.main.repository.db_utils import init_database
+from src.main.utils.constants import DEFAULT_CATEGORY_NAME
 
 TEST_DATABASE_NAME = "sandbox"
 
@@ -42,7 +43,11 @@ def clean_test_database() -> None:
 
     try:
         with conn.cursor() as cur:
+            cur.execute("DELETE FROM product_stock")
             cur.execute("DELETE FROM products")
+            cur.execute(
+                "DELETE FROM categories WHERE name != %s", (DEFAULT_CATEGORY_NAME,)
+            )
         conn.commit()
     finally:
         conn.close()

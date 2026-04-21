@@ -12,6 +12,10 @@ class Product:
         description: str,
         price: float,
         id: Optional[int] = None,
+        image_url: Optional[str] = None,
+        category_id: Optional[int] = None,
+        category_name: Optional[str] = None,
+        stock: Optional[int] = None,
         created_at: Optional[datetime] = None,
         updated_at: Optional[datetime] = None,
     ):
@@ -20,5 +24,9 @@ class Product:
         self.title = title
         self.description = description
         self.price = price
+        self.image_url = image_url
+        self.category_id = category_id
+        self.category_name = category_name
+        self.stock = stock
         self.created_at = created_at or datetime.utcnow()
         self.updated_at = updated_at or datetime.utcnow()

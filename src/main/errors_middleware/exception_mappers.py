@@ -1,5 +1,6 @@
 from src.main.utils.constants import (
     ERROR_BAD_REQUEST,
+    ERROR_CONFLICT,
     ERROR_NOT_FOUND,
     ERROR_TYPE,
 )
@@ -25,6 +26,16 @@ class ErrorMapper:
             type=ERROR_TYPE,
             title=ERROR_NOT_FOUND,
             status=404,
+            detail=detail,
+            instance=instance,
+        )
+
+    @staticmethod
+    def map_to_conflict(detail: str, instance: str) -> ErrorResponse:
+        return ErrorResponse(
+            type=ERROR_TYPE,
+            title=ERROR_CONFLICT,
+            status=409,
             detail=detail,
             instance=instance,
         )
