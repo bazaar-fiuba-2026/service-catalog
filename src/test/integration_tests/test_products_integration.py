@@ -456,3 +456,210 @@ class TestProductsRoundingIntegration:
             headers={"Content-Type": "application/json"},
         )
         assert resp.status_code == 400
+
+
+class TestProductsNewFieldsIntegration:
+    def test_create_product_without_category_defaults_to_otros(
+        self, client: TestClient
+    ):
+        response = client.post(
+            "/products",
+            json={
+                "sellerId": 1,
+                "title": "Sin categoria",
+                "description": "Desc",
+                "price": 10.0,
+            },
+        )
+        assert response.status_code == 201
+        data = response.json()["data"]
+        assert data["category"]["name"] == "Otros"
+        assert data["imageUrl"] is None
+        assert data["stock"] is None
+
+    def test_create_product_with_image_url_and_stock(self, client: TestClient):
+        response = client.post(
+            "/products",
+            json={
+                "sellerId": 1,
+                "title": "Con imagen y stock",
+                "description": "Desc",
+                "price": 99.0,
+                "image_url": "https://example.com/img.jpg",
+                "stock": 10,
+            },
+        )
+        assert response.status_code == 201
+        data = response.json()["data"]
+        assert data["imageUrl"] == "https://example.com/img.jpg"
+        assert data["stock"] == 10
+
+    def test_create_product_with_invalid_category_returns_400(self, client: TestClient):
+        response = client.post(
+            "/products",
+            json={
+                "sellerId": 1,
+                "title": "Cat invalida",
+                "description": "Desc",
+                "price": 10.0,
+                "category_id": 99999,
+            },
+        )
+        assert response.status_code == 400
+
+    def test_update_product_preserves_image_url_when_omitted(self, client: TestClient):
+        create_response = client.post(
+            "/products",
+            json={
+                "sellerId": 1,
+                "title": "Con imagen",
+                "description": "Desc",
+                "price": 10.0,
+                "image_url": "https://example.com/img.jpg",
+            },
+        )
+        product_id = create_response.json()["data"]["id"]
+
+        update_response = client.put(
+            f"/products/{product_id}",
+            json={"title": "Actualizado", "description": "Desc", "price": 15.0},
+        )
+        assert update_response.status_code == 200
+        assert (
+            update_response.json()["data"]["imageUrl"] == "https://example.com/img.jpg"
+        )
+
+
+class TestProductsFilteringIntegration:
+    def _setup_products(self, client: TestClient) -> dict:
+        cat_response = client.post("/categories", json={"name": "Electrónica"})
+        category_id = cat_response.json()["data"]["id"]
+
+        p1 = client.post(
+            "/products",
+            json={
+                "sellerId": 1,
+                "title": "Monitor 4K",
+                "description": "Monitor de alta resolucion",
+                "price": 450.0,
+                "category_id": category_id,
+                "stock": 10,
+            },
+        ).json()["data"]
+
+        p2 = client.post(
+            "/products",
+            json={
+                "sellerId": 1,
+                "title": "Teclado mecanico",
+                "description": "Teclado gaming",
+                "price": 80.0,
+                "category_id": category_id,
+            },
+        ).json()["data"]
+
+        p3 = client.post(
+            "/products",
+            json={
+                "sellerId": 2,
+                "title": "Cargador generico",
+                "description": "Cargador USB",
+                "price": 12.99,
+                "stock": 0,
+            },
+        ).json()["data"]
+
+        return {"p1": p1, "p2": p2, "p3": p3, "category_id": category_id}
+
+    def test_get_all_products_no_filters(self, client: TestClient):
+        self._setup_products(client)
+
+        response = client.get("/products")
+        assert response.status_code == 200
+        assert len(response.json()["data"]) == 3
+
+    def test_search_by_title(self, client: TestClient):
+        self._setup_products(client)
+
+        response = client.get("/products?search=teclado")
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 1
+        assert data[0]["title"] == "Teclado mecanico"
+
+    def test_search_by_description(self, client: TestClient):
+        self._setup_products(client)
+
+        response = client.get("/products?search=gaming")
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 1
+        assert data[0]["title"] == "Teclado mecanico"
+
+    def test_filter_by_category(self, client: TestClient):
+        setup = self._setup_products(client)
+
+        response = client.get(f"/products?category_id={setup['category_id']}")
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 2
+        titles = {p["title"] for p in data}
+        assert "Monitor 4K" in titles
+        assert "Teclado mecanico" in titles
+
+    def test_filter_in_stock(self, client: TestClient):
+        self._setup_products(client)
+
+        response = client.get("/products?in_stock=true")
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 1
+        assert data[0]["title"] == "Monitor 4K"
+
+    def test_limit_results(self, client: TestClient):
+        self._setup_products(client)
+
+        response = client.get("/products?limit=2")
+        assert response.status_code == 200
+        assert len(response.json()["data"]) == 2
+
+    def test_fetch_by_ids(self, client: TestClient):
+        setup = self._setup_products(client)
+        ids = f"{setup['p1']['id']},{setup['p3']['id']}"
+
+        response = client.get(f"/products?ids={ids}")
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 2
+        returned_ids = {p["id"] for p in data}
+        assert setup["p1"]["id"] in returned_ids
+        assert setup["p3"]["id"] in returned_ids
+
+    def test_search_and_category_combined(self, client: TestClient):
+        setup = self._setup_products(client)
+
+        response = client.get(
+            f"/products?search=teclado&category_id={setup['category_id']}"
+        )
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 1
+        assert data[0]["title"] == "Teclado mecanico"
+
+    def test_category_and_in_stock_combined(self, client: TestClient):
+        setup = self._setup_products(client)
+
+        response = client.get(
+            f"/products?category_id={setup['category_id']}&in_stock=true"
+        )
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 1
+        assert data[0]["title"] == "Monitor 4K"
+
+    def test_no_results_returns_empty_list(self, client: TestClient):
+        self._setup_products(client)
+
+        response = client.get("/products?search=xyznonexistent")
+        assert response.status_code == 200
+        assert response.json()["data"] == []

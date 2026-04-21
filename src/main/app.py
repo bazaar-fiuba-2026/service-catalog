@@ -5,16 +5,20 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from loguru import logger
 from src.main.controller.ProductsController import router as products_router
+from src.main.controller.CategoriesController import router as categories_router
+from src.main.controller.StockController import router as stock_router
 from src.main.utils.logger_config import setup_logger
 from src.main.repository.db_utils import init_database
 from src.main.errors_middleware.exception_handlers import (
     not_found_handler,
     bad_request_handler,
+    conflict_handler,
 )
 from src.main.errors_middleware.exceptions.NotFoundException import NotFoundError
 from src.main.errors_middleware.exceptions.BadRequestException import (
     BadRequestException,
 )
+from src.main.errors_middleware.exceptions.ConflictException import ConflictException
 from src.main.errors_middleware.exception_mappers import ErrorMapper
 from src.main.utils.constants import ERROR_MEDIA_TYPE
 from src.main.validations_middleware.RequireJsonContentTypeMiddleware import (
@@ -35,11 +39,16 @@ async def request_validation_handler(request: Request, exc: RequestValidationErr
     )
 
 
+app.include_router(stock_router)
 app.include_router(products_router)
+app.include_router(categories_router)
+
 app.add_exception_handler(NotFoundError, not_found_handler)
 app.add_exception_handler(BadRequestException, bad_request_handler)
-app.add_middleware(RequireJsonContentTypeMiddleware)
+app.add_exception_handler(ConflictException, conflict_handler)
 app.add_exception_handler(RequestValidationError, request_validation_handler)
+
+app.add_middleware(RequireJsonContentTypeMiddleware)
 
 if __name__ == "__main__":
     logger.info("Initializing database")

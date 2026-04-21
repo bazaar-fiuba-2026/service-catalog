@@ -14,7 +14,7 @@
 
 ## Introducción
 
-Service Catalog es un microservicio backend para una plataforma de eCommerce. Se diseñó como una API REST encargada de manejar el ciclo de vida de productos: creación, consulta, actualización y eliminación.
+Service Catalog es un microservicio backend para una plataforma de eCommerce. Se diseñó como una API REST encargada de manejar el ciclo de vida de productos: creación, consulta, actualización y eliminación. También gestiona categorías de productos y el stock por producto.
 
 ---
 
@@ -61,18 +61,24 @@ POST /products
 ```json
 {
   "sellerId": 1,
-  "title": "Zapatillas Nike Air Max",
-  "description": "Zapatillas deportivas talle 42",
-  "price": 149.99
+  "title": "iPhone 15",
+  "description": "Smartphone Apple último modelo",
+  "price": 999.00,
+  "image_url": "https://example.com/iphone15.jpg",
+  "category_id": 2,
+  "stock": 50
 }
 ```
 
-| Campo         | Tipo    | Requerido | Descripción                                        |
-|---------------|---------|-----------|----------------------------------------------------|
-| `sellerId`    | integer | si        | ID del vendedor. Debe ser mayor a 0                |
-| `title`       | string  | si        | Nombre del producto. No puede estar vacío          |
-| `description` | string  | si        | Descripción del producto. No puede estar vacía     |
-| `price`       | float   | si        | Precio del producto. Debe ser mayor a 0            |
+| Campo         | Tipo    | Requerido | Descripción                                                        |
+|---------------|---------|-----------|--------------------------------------------------------------------|
+| `sellerId`    | integer | sí        | ID del vendedor. Debe ser mayor a 0. No acepta booleanos           |
+| `title`       | string  | sí        | Nombre del producto. No puede estar vacío                          |
+| `description` | string  | sí        | Descripción del producto. No puede estar vacía                     |
+| `price`       | float   | sí        | Precio del producto. Debe ser mayor a 0. Se redondea hacia arriba  |
+| `image_url`   | string  | no        | URL de la imagen del producto                                      |
+| `category_id` | integer | no        | ID de la categoría. Si se omite, se asigna la categoría "Otros"    |
+| `stock`       | integer | no        | Cantidad inicial en stock. Debe ser ≥ 0                            |
 
 **Response `201 Created`**
 
@@ -81,9 +87,15 @@ POST /products
   "data": {
     "id": 1,
     "sellerId": 1,
-    "title": "Zapatillas Nike Air Max",
-    "description": "Zapatillas deportivas talle 42",
-    "price": 149.99,
+    "title": "iPhone 15",
+    "description": "Smartphone Apple último modelo",
+    "price": 999.00,
+    "imageUrl": "https://example.com/iphone15.jpg",
+    "category": {
+      "id": 2,
+      "name": "Electrónica"
+    },
+    "stock": 50,
     "createdAt": "2024-01-01T00:00:00",
     "updatedAt": "2024-01-01T00:00:00"
   }
@@ -92,17 +104,32 @@ POST /products
 
 **Errores**
 
-| Status | Descripción                                                              |
-|--------|--------------------------------------------------------------------------|
-| `400`  | `price` <= 0, `title` vacío, `description` vacía, `sellerId` <= 0       |
+| Status | Descripción                                                                          |
+|--------|--------------------------------------------------------------------------------------|
+| `400`  | `price` ≤ 0, `title` vacío, `description` vacía, `sellerId` ≤ 0, `stock` negativo  |
+| `400`  | `category_id` no existe                                                              |
 
 ---
 
-#### Obtener todos los productos
+#### Obtener productos
 
 ```
 GET /products
 ```
+
+Soporta filtros opcionales mediante query params. Si no se pasan filtros, devuelve todos los productos ordenados por fecha de creación (más recientes primero).
+
+**Query params**
+
+| Param         | Tipo    | Descripción                                                                                     |
+|---------------|---------|-------------------------------------------------------------------------------------------------|
+| `search`      | string  | Búsqueda por palabra clave en título o descripción (case-insensitive, búsqueda parcial)         |
+| `category_id` | integer | Filtra por categoría                                                                            |
+| `in_stock`    | boolean | Si es `true`, devuelve solo productos con stock registrado y cantidad > 0                       |
+| `limit`       | integer | Máximo de productos a devolver                                                                  |
+| `ids`         | string  | Lista de IDs separados por coma (ej: `1,2,3`). Ignora los demás filtros salvo `limit`          |
+
+> **Nota:** Los parámetros `search`, `category_id` e `in_stock` se combinan con `AND`. El parámetro `ids` tiene prioridad y anula `search`, `category_id` e `in_stock`.
 
 **Response `200 OK`**
 
@@ -112,26 +139,23 @@ GET /products
     {
       "id": 1,
       "sellerId": 1,
-      "title": "Zapatillas Nike Air Max",
-      "description": "Zapatillas deportivas talle 42",
-      "price": 149.99,
+      "title": "iPhone 15",
+      "description": "Smartphone Apple último modelo",
+      "price": 999.00,
+      "imageUrl": "https://example.com/iphone15.jpg",
+      "category": {
+        "id": 2,
+        "name": "Electrónica"
+      },
+      "stock": 50,
       "createdAt": "2024-01-01T00:00:00",
       "updatedAt": "2024-01-01T00:00:00"
-    },
-    {
-      "id": 2,
-      "sellerId": 2,
-      "title": "Remera Adidas",
-      "description": "Remera deportiva talle M",
-      "price": 39.99,
-      "createdAt": "2024-01-02T00:00:00",
-      "updatedAt": "2024-01-02T00:00:00"
     }
   ]
 }
 ```
 
-Retorna una lista vacía `{ "data": [] }` si no hay productos.
+Retorna `{ "data": [] }` si no hay productos que coincidan.
 
 ---
 
@@ -154,9 +178,15 @@ GET /products/{id}
   "data": {
     "id": 1,
     "sellerId": 1,
-    "title": "Zapatillas Nike Air Max",
-    "description": "Zapatillas deportivas talle 42",
-    "price": 149.99,
+    "title": "iPhone 15",
+    "description": "Smartphone Apple último modelo",
+    "price": 999.00,
+    "imageUrl": "https://example.com/iphone15.jpg",
+    "category": {
+      "id": 2,
+      "name": "Electrónica"
+    },
+    "stock": 50,
     "createdAt": "2024-01-01T00:00:00",
     "updatedAt": "2024-01-01T00:00:00"
   }
@@ -187,17 +217,21 @@ PUT /products/{id}
 
 ```json
 {
-  "title": "Zapatillas Nike Air Max 2024",
-  "description": "Edición actualizada talle 42",
-  "price": 169.99
+  "title": "iPhone 15 Pro",
+  "description": "Versión Pro con titanio",
+  "price": 1199.00,
+  "image_url": "https://example.com/iphone15pro.jpg",
+  "category_id": 2
 }
 ```
 
-| Campo         | Tipo   | Requerido | Descripción                                       |
-|---------------|--------|-----------|---------------------------------------------------|
-| `title`       | string | si        | Nuevo nombre del producto. No puede estar vacío   |
-| `description` | string | si        | Nueva descripción. No puede estar vacía           |
-| `price`       | float  | si        | Nuevo precio. Debe ser mayor a 0                  |
+| Campo         | Tipo    | Requerido | Descripción                                                              |
+|---------------|---------|-----------|--------------------------------------------------------------------------|
+| `title`       | string  | sí        | Nuevo nombre del producto. No puede estar vacío                          |
+| `description` | string  | sí        | Nueva descripción. No puede estar vacía                                  |
+| `price`       | float   | sí        | Nuevo precio. Debe ser mayor a 0                                         |
+| `image_url`   | string  | no        | Nueva URL de imagen. Si se omite, conserva la URL existente              |
+| `category_id` | integer | no        | Nueva categoría. Si se omite, conserva la categoría existente            |
 
 **Response `200 OK`**
 
@@ -206,21 +240,28 @@ PUT /products/{id}
   "data": {
     "id": 1,
     "sellerId": 1,
-    "title": "Zapatillas Nike Air Max 2024",
-    "description": "Edición actualizada talle 42",
-    "price": 169.99,
+    "title": "iPhone 15 Pro",
+    "description": "Versión Pro con titanio",
+    "price": 1199.00,
+    "imageUrl": "https://example.com/iphone15pro.jpg",
+    "category": {
+      "id": 2,
+      "name": "Electrónica"
+    },
+    "stock": 50,
     "createdAt": "2024-01-01T00:00:00",
-    "updatedAt": "2024-01-03T00:00:00"
+    "updatedAt": "2024-01-02T00:00:00"
   }
 }
 ```
 
 **Errores**
 
-| Status | Descripción                                               |
-|--------|-----------------------------------------------------------|
-| `400`  | `price` <= 0, `title` vacío o `description` vacía        |
-| `404`  | No existe un producto con ese ID                          |
+| Status | Descripción                                                    |
+|--------|----------------------------------------------------------------|
+| `400`  | `price` ≤ 0, `title` vacío, `description` vacía               |
+| `400`  | `category_id` no existe                                        |
+| `404`  | No existe un producto con ese ID                               |
 
 ---
 
@@ -245,6 +286,198 @@ Sin cuerpo de respuesta.
 | Status | Descripción                          |
 |--------|--------------------------------------|
 | `404`  | No existe un producto con ese ID     |
+
+---
+
+### Categorías
+
+#### Listar categorías
+
+```
+GET /categories
+```
+
+**Response `200 OK`**
+
+```json
+{
+  "data": [
+    { "id": 1, "name": "Otros" },
+    { "id": 2, "name": "Electrónica" }
+  ]
+}
+```
+
+> La categoría "Otros" siempre está presente (se inserta al inicializar la base de datos).
+
+---
+
+#### Crear categoría
+
+```
+POST /categories
+```
+
+**Request body**
+
+```json
+{
+  "name": "Electrónica"
+}
+```
+
+| Campo  | Tipo   | Requerido | Descripción                             |
+|--------|--------|-----------|-----------------------------------------|
+| `name` | string | sí        | Nombre de la categoría. No puede estar vacío |
+
+**Response `201 Created`**
+
+```json
+{
+  "data": {
+    "id": 2,
+    "name": "Electrónica"
+  }
+}
+```
+
+**Errores**
+
+| Status | Descripción                                  |
+|--------|----------------------------------------------|
+| `400`  | El nombre de la categoría está vacío         |
+| `409`  | Ya existe una categoría con ese nombre       |
+
+---
+
+#### Eliminar categoría
+
+```
+DELETE /categories/{id}
+```
+
+**Path params**
+
+| Param | Tipo    | Descripción       |
+|-------|---------|-------------------|
+| `id`  | integer | ID de la categoría |
+
+**Response `204 No Content`**
+
+Sin cuerpo de respuesta.
+
+**Errores**
+
+| Status | Descripción                                                   |
+|--------|---------------------------------------------------------------|
+| `400`  | No se puede eliminar la categoría "Otros"                     |
+| `404`  | No existe una categoría con ese ID                            |
+| `409`  | Hay productos asignados a esta categoría                      |
+
+---
+
+### Stock
+
+#### Obtener stock de un producto
+
+```
+GET /products/{id}/stock
+```
+
+**Path params**
+
+| Param | Tipo    | Descripción     |
+|-------|---------|-----------------|
+| `id`  | integer | ID del producto |
+
+**Response `200 OK`**
+
+```json
+{
+  "data": {
+    "productId": 1,
+    "quantity": 50
+  }
+}
+```
+
+**Errores**
+
+| Status | Descripción                                               |
+|--------|-----------------------------------------------------------|
+| `404`  | No existe un registro de stock para ese producto          |
+
+---
+
+#### Ajustar stock de un producto
+
+```
+PATCH /products/{id}/stock
+```
+
+**Path params**
+
+| Param | Tipo    | Descripción     |
+|-------|---------|-----------------|
+| `id`  | integer | ID del producto |
+
+**Request body**
+
+```json
+{
+  "operation": "increase",
+  "amount": 10
+}
+```
+
+| Campo       | Tipo    | Requerido | Descripción                                               |
+|-------------|---------|-----------|-----------------------------------------------------------|
+| `operation` | string  | sí        | `"increase"` para aumentar, `"decrease"` para disminuir  |
+| `amount`    | integer | sí        | Cantidad a ajustar. Debe ser un entero positivo (> 0)     |
+
+**Response `200 OK`**
+
+```json
+{
+  "data": {
+    "productId": 1,
+    "quantity": 60
+  }
+}
+```
+
+**Errores**
+
+| Status | Descripción                                                          |
+|--------|----------------------------------------------------------------------|
+| `400`  | `operation` no es `"increase"` ni `"decrease"`                      |
+| `400`  | `amount` no es un entero positivo                                    |
+| `400`  | La operación `"decrease"` resultaría en stock negativo               |
+| `404`  | No existe un registro de stock para ese producto                     |
+
+---
+
+#### Eliminar stock de un producto
+
+```
+DELETE /products/{id}/stock
+```
+
+**Path params**
+
+| Param | Tipo    | Descripción     |
+|-------|---------|-----------------|
+| `id`  | integer | ID del producto |
+
+**Response `204 No Content`**
+
+Sin cuerpo de respuesta.
+
+**Errores**
+
+| Status | Descripción                                               |
+|--------|-----------------------------------------------------------|
+| `404`  | No existe un registro de stock para ese producto          |
 
 ---
 
@@ -303,18 +536,29 @@ make format-check
 
 User guide de la biblioteca utilizada para testear [aquí](https://docs.pytest.org/en/stable/).
 
+### Correr los tests
+
+```bash
+make test
+```
+
+### Correr un test en particular
+
+```bash
+docker compose run --rm --build -e PYTHONPATH=/app app pytest src/test/integration_tests/test_products_integration.py::TestProductsIntegration::test_all_endpoints_ok -v
+```
+
 ### CI/CD
 
-El proyecto incluye un workflow de GitHub Actions que ejecuta los tests ante cada push o pull request hacia `main` o `developt`.
+El proyecto incluye un workflow de GitHub Actions que ejecuta los tests ante cada push o pull request hacia `main` o `develop`.
 
 ---
-
 
 ## Decisiones de diseño y detalles de implementación
 
 ### Middleware para errores
 
-Se diseñó un middleware de errores siguiendo el formato RFC 7807. Las excepciones actuales incluyen `BadRequest` y `NotFound`, y pueden extenderse fácilmente agregando nuevas dentro de `errors_middleware/exceptions`.
+Se diseñó un middleware de errores siguiendo el formato RFC 7807. Las excepciones actuales incluyen `BadRequestException`, `NotFoundError` y `ConflictException`, y pueden extenderse fácilmente agregando nuevas dentro de `errors_middleware/exceptions`.
 
 ### Arquitectura
 
@@ -323,6 +567,14 @@ El proyecto sigue una arquitectura de _package by layer_, con capas estrictament
 ### DTOs
 
 Se mantiene una separación explícita de los DTOs de cada capa, diferenciando los modelos de entrada (request), salida (response) y dominio (service model). Cada clase de salida incluye un mapper estático `from_()` para construirse desde el modelo de dominio.
+
+### SQL dinámico sin ORM
+
+El filtrado de productos (`GET /products`) construye la query SQL dinámicamente: una query base se carga desde un archivo `.sql`, y los fragmentos de condición (`WHERE`, `AND`) se cargan desde archivos `.sql` individuales. Python solo maneja la estructura (la palabra `WHERE`, el `AND` de unión, el `LIMIT`), manteniendo toda la lógica SQL en archivos.
+
+### Categorías y stock
+
+Las categorías y el stock se gestionan en tablas separadas (`categories`, `product_stock`). La categoría "Otros" se inserta automáticamente al inicializar la base de datos y no puede eliminarse. Los productos sin categoría explícita se asignan a "Otros".
 
 ### Git
 
