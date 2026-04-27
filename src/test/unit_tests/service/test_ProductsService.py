@@ -27,7 +27,7 @@ class TestProductsService:
     def sample_product(self):
         return Product(
             id=1,
-            seller_id=1,
+            seller_id="seller-1",
             title="Test Product",
             description="Test Description",
             price=99.99,
@@ -37,7 +37,7 @@ class TestProductsService:
 
     def test_create_product_ok(self, products_service, sample_product):
         rq = ProductRequest(
-            sellerId=1,
+            sellerId="seller-1",
             title="Test Product",
             description="Test Description",
             price=99.99,
@@ -49,7 +49,7 @@ class TestProductsService:
         assert result == sample_product
         products_service.repository.create.assert_called_once()
         call_args = products_service.repository.create.call_args[0][0]
-        assert call_args.seller_id == 1
+        assert call_args.seller_id == "seller-1"
         assert call_args.title == "Test Product"
         assert call_args.description == "Test Description"
         assert call_args.price == 99.99
@@ -76,7 +76,7 @@ class TestProductsService:
         large_list = [
             Product(
                 id=i,
-                seller_id=1,
+                seller_id="seller-1",
                 title=f"Product {i}",
                 description=f"Iteration {i}",
                 price=10.0,

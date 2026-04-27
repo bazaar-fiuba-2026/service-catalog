@@ -7,7 +7,7 @@ class Product:
 
     def __init__(
         self,
-        seller_id: int,
+        seller_id: str,
         title: str,
         description: str,
         price: float,

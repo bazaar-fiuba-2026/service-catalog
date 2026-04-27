@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS products (
     id SERIAL PRIMARY KEY,
-    seller_id INTEGER NOT NULL,
+    seller_id VARCHAR(255) NOT NULL,
     title VARCHAR(255) NOT NULL,
     description TEXT NOT NULL,
     price DOUBLE PRECISION NOT NULL CHECK (price > 0),

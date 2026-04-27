@@ -75,7 +75,7 @@ POST /products
 
 ```json
 {
-  "sellerId": 1,
+  "sellerId": "seller-abc",
   "title": "iPhone 15",
   "description": "Smartphone Apple último modelo",
   "price": 999.00,
@@ -87,7 +87,7 @@ POST /products
 
 | Campo         | Tipo    | Requerido | Descripción                                                        |
 |---------------|---------|-----------|--------------------------------------------------------------------|
-| `sellerId`    | integer | sí        | ID del vendedor. Debe ser mayor a 0. No acepta booleanos           |
+| `sellerId`    | string  | sí        | ID del vendedor. No puede estar vacío. No acepta enteros ni booleanos |
 | `title`       | string  | sí        | Nombre del producto. No puede estar vacío                          |
 | `description` | string  | sí        | Descripción del producto. No puede estar vacía                     |
 | `price`       | float   | sí        | Precio del producto. Debe ser mayor a 0. Se redondea hacia arriba  |
@@ -101,7 +101,7 @@ POST /products
 {
   "data": {
     "id": 1,
-    "sellerId": 1,
+    "sellerId": "seller-abc",
     "title": "iPhone 15",
     "description": "Smartphone Apple último modelo",
     "price": 999.00,
@@ -121,7 +121,7 @@ POST /products
 
 | Status | Descripción                                                                          |
 |--------|--------------------------------------------------------------------------------------|
-| `400`  | `price` ≤ 0, `title` vacío, `description` vacía, `sellerId` ≤ 0, `stock` negativo  |
+| `400`  | `price` ≤ 0, `title` vacío, `description` vacía, `sellerId` vacío, `stock` negativo  |
 | `400`  | `category_id` no existe                                                              |
 
 ---
@@ -153,7 +153,7 @@ Soporta filtros opcionales mediante query params. Si no se pasan filtros, devuel
   "data": [
     {
       "id": 1,
-      "sellerId": 1,
+      "sellerId": "seller-abc",
       "title": "iPhone 15",
       "description": "Smartphone Apple último modelo",
       "price": 999.00,
@@ -192,7 +192,7 @@ GET /products/{id}
 {
   "data": {
     "id": 1,
-    "sellerId": 1,
+    "sellerId": "seller-abc",
     "title": "iPhone 15",
     "description": "Smartphone Apple último modelo",
     "price": 999.00,
@@ -254,7 +254,7 @@ PUT /products/{id}
 {
   "data": {
     "id": 1,
-    "sellerId": 1,
+    "sellerId": "seller-abc",
     "title": "iPhone 15 Pro",
     "description": "Versión Pro con titanio",
     "price": 1199.00,

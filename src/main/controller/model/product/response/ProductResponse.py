@@ -13,7 +13,7 @@ class CategoryInProductResponse(BaseModel):
 
 class ProductResponse(BaseModel):
     id: int
-    sellerId: int
+    sellerId: str
     title: str
     description: str
     price: float = Field(..., json_schema_extra={"example": 0.01})
