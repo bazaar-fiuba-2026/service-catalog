@@ -7,6 +7,7 @@ from loguru import logger
 from src.main.controller.ProductsController import router as products_router
 from src.main.controller.CategoriesController import router as categories_router
 from src.main.controller.StockController import router as stock_router
+from src.main.controller.HealthcheckController import router as healthcheck_router
 from src.main.utils.logger_config import setup_logger
 from src.main.repository.db_utils import init_database
 from src.main.errors_middleware.exception_handlers import (
@@ -42,6 +43,7 @@ async def request_validation_handler(request: Request, exc: RequestValidationErr
 app.include_router(stock_router)
 app.include_router(products_router)
 app.include_router(categories_router)
+app.include_router(healthcheck_router)
 
 app.add_exception_handler(NotFoundError, not_found_handler)
 app.add_exception_handler(BadRequestException, bad_request_handler)
