@@ -15,7 +15,7 @@ class TestProductResponse:
     def sample_product(self):
         return Product(
             id=1,
-            seller_id=2,
+            seller_id="seller-2",
             title="Test",
             description="Desc",
             price=5.555,
@@ -26,7 +26,7 @@ class TestProductResponse:
     def test_from_maps_all_fields(self, sample_product):
         response = ProductResponse.from_(sample_product)
         assert response.id == 1
-        assert response.sellerId == 2
+        assert response.sellerId == "seller-2"
         assert response.title == "Test"
         assert response.description == "Desc"
         assert response.createdAt == datetime(2024, 1, 1)
@@ -37,14 +37,14 @@ class TestProductResponse:
         assert response.price == 5.56
 
     def test_from_integer_price(self):
-        product = Product(id=1, seller_id=1, title="T", description="D", price=7)
+        product = Product(id=1, seller_id="seller-1", title="T", description="D", price=7)
         response = ProductResponse.from_(product)
         assert response.price == 7.0
 
 
 class TestProductDataResponse:
     def test_wraps_single_response(self):
-        product = Product(id=1, seller_id=1, title="T", description="D", price=10.0)
+        product = Product(id=1, seller_id="seller-1", title="T", description="D", price=10.0)
         inner = ProductResponse.from_(product)
         wrapper = ProductDataResponse(data=inner)
         assert wrapper.data == inner
@@ -53,7 +53,7 @@ class TestProductDataResponse:
 class TestProductListDataResponse:
     def test_wraps_list_of_responses(self):
         products = [
-            Product(id=i, seller_id=1, title=f"P{i}", description="D", price=10.0)
+            Product(id=i, seller_id="seller-1", title=f"P{i}", description="D", price=10.0)
             for i in range(1, 3)
         ]
         responses = [ProductResponse.from_(p) for p in products]

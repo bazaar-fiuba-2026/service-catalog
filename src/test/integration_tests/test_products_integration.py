@@ -13,7 +13,7 @@ class TestProductsIntegration:
         assert get_all_response.json()["data"] == []
 
         product_payload = {
-            "sellerId": 1,
+            "sellerId": "seller-1",
             "title": "Producto lifecycle",
             "description": "Descripcion lifecycle",
             "price": 100.0,
@@ -72,7 +72,7 @@ class TestProductsIntegration:
 
     def test_create_and_get_all_ok(self, client: TestClient):
         prod = {
-            "sellerId": 1,
+            "sellerId": "seller-1",
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
@@ -94,13 +94,13 @@ class TestProductsIntegration:
 
     def test_create_and_get_all_and_by_id_ok(self, client: TestClient):
         prod1 = {
-            "sellerId": 1,
+            "sellerId": "seller-1",
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
         }
         prod2 = {
-            "sellerId": 2,
+            "sellerId": "seller-2",
             "title": "Producto 2",
             "description": "Descripcion 2",
             "price": 200.0,
@@ -134,7 +134,7 @@ class TestProductsIntegration:
 
     def test_create_delete_and_get_ok(self, client: TestClient):
         prod = {
-            "sellerId": 1,
+            "sellerId": "seller-1",
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
@@ -154,7 +154,7 @@ class TestProductsIntegration:
 
     def test_create_product_with_zero_price_returns_400(self, client: TestClient):
         prod = {
-            "sellerId": 1,
+            "sellerId": "seller-1",
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 0,
@@ -164,7 +164,7 @@ class TestProductsIntegration:
 
     def test_create_product_with_empty_title_returns_400(self, client: TestClient):
         prod = {
-            "sellerId": 1,
+            "sellerId": "seller-1",
             "title": "",
             "description": "Descripcion 1",
             "price": 100.0,
@@ -176,7 +176,7 @@ class TestProductsIntegration:
         self, client: TestClient
     ):
         prod = {
-            "sellerId": 1,
+            "sellerId": "seller-1",
             "title": "Producto 1",
             "description": "",
             "price": 100.0,
@@ -184,9 +184,9 @@ class TestProductsIntegration:
         response = client.post("/products", json=prod)
         assert response.status_code == 400
 
-    def test_create_product_with_invalid_seller_returns_400(self, client: TestClient):
+    def test_create_product_with_empty_seller_id_returns_400(self, client: TestClient):
         prod = {
-            "sellerId": 0,
+            "sellerId": "",
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
@@ -206,13 +206,13 @@ class TestProductsIntegration:
 
     def test_create_two_products_update_one_and_get_all(self, client: TestClient):
         prod1 = {
-            "sellerId": 1,
+            "sellerId": "seller-1",
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
         }
         prod2 = {
-            "sellerId": 2,
+            "sellerId": "seller-2",
             "title": "Producto 2",
             "description": "Descripcion 2",
             "price": 200.0,
@@ -258,7 +258,7 @@ class TestProductsIntegration:
 
     def test_update_product_with_zero_price_returns_400(self, client: TestClient):
         post_payload = {
-            "sellerId": 1,
+            "sellerId": "seller-1",
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
@@ -276,7 +276,7 @@ class TestProductsIntegration:
 
     def test_update_product_with_empty_title_returns_400(self, client: TestClient):
         post_payload = {
-            "sellerId": 1,
+            "sellerId": "seller-1",
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
@@ -296,7 +296,7 @@ class TestProductsIntegration:
         self, client: TestClient
     ):
         post_payload = {
-            "sellerId": 1,
+            "sellerId": "seller-1",
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
@@ -341,7 +341,7 @@ class TestProductsIntegration:
         client: TestClient,
     ):
         payload = {
-            "sellerId": 1,
+            "sellerId": "seller-1",
             "title": "Prod con price bool",
             "description": "Desc",
             "price": True,
@@ -355,7 +355,7 @@ class TestProductsIntegration:
     ):
         # Creo un producto válido primero
         create_payload = {
-            "sellerId": 1,
+            "sellerId": "seller-1",
             "title": "Prod a actualizar",
             "description": "Desc",
             "price": 25.0,
@@ -378,7 +378,7 @@ class TestProductsIntegration:
         client: TestClient,
     ):
         payload = {
-            "sellerId": 1,
+            "sellerId": "seller-1",
             "title": "Prod con price entero",
             "description": "Desc",
             "price": 9,
@@ -392,7 +392,7 @@ class TestProductsIntegration:
         client: TestClient,
     ):
         create_payload = {
-            "sellerId": 1,
+            "sellerId": "seller-1",
             "title": "Prod a actualizar",
             "description": "Desc",
             "price": 25.0,
@@ -417,7 +417,7 @@ class TestProductsRoundingIntegration:
         client: TestClient,
     ):
         payload = {
-            "sellerId": 1,
+            "sellerId": "seller-1",
             "title": "Prod rounding",
             "description": "Desc",
             "price": 5.555,  # debe ir a 5.56
@@ -432,7 +432,7 @@ class TestProductsRoundingIntegration:
         client: TestClient,
     ):
         payload = {
-            "sellerId": 1,
+            "sellerId": "seller-1",
             "title": "Prod price entero",
             "description": "Desc",
             "price": 7,  # entero, debe guardarse como 7.0
@@ -452,7 +452,7 @@ class TestProductsRoundingIntegration:
     def test_products_post_with_malformed_json_returns_400(self, client: TestClient):
         resp = client.post(
             "/products",
-            content='{"sellerId": 1, "title": "x", }',
+            content='{"sellerId": "seller-1", "title": "x", }',
             headers={"Content-Type": "application/json"},
         )
         assert resp.status_code == 400
@@ -465,7 +465,7 @@ class TestProductsNewFieldsIntegration:
         response = client.post(
             "/products",
             json={
-                "sellerId": 1,
+                "sellerId": "seller-1",
                 "title": "Sin categoria",
                 "description": "Desc",
                 "price": 10.0,
@@ -481,7 +481,7 @@ class TestProductsNewFieldsIntegration:
         response = client.post(
             "/products",
             json={
-                "sellerId": 1,
+                "sellerId": "seller-1",
                 "title": "Con imagen y stock",
                 "description": "Desc",
                 "price": 99.0,
@@ -498,7 +498,7 @@ class TestProductsNewFieldsIntegration:
         response = client.post(
             "/products",
             json={
-                "sellerId": 1,
+                "sellerId": "seller-1",
                 "title": "Cat invalida",
                 "description": "Desc",
                 "price": 10.0,
@@ -511,7 +511,7 @@ class TestProductsNewFieldsIntegration:
         create_response = client.post(
             "/products",
             json={
-                "sellerId": 1,
+                "sellerId": "seller-1",
                 "title": "Con imagen",
                 "description": "Desc",
                 "price": 10.0,
@@ -538,7 +538,7 @@ class TestProductsFilteringIntegration:
         p1 = client.post(
             "/products",
             json={
-                "sellerId": 1,
+                "sellerId": "seller-1",
                 "title": "Monitor 4K",
                 "description": "Monitor de alta resolucion",
                 "price": 450.0,
@@ -550,7 +550,7 @@ class TestProductsFilteringIntegration:
         p2 = client.post(
             "/products",
             json={
-                "sellerId": 1,
+                "sellerId": "seller-1",
                 "title": "Teclado mecanico",
                 "description": "Teclado gaming",
                 "price": 80.0,
@@ -561,7 +561,7 @@ class TestProductsFilteringIntegration:
         p3 = client.post(
             "/products",
             json={
-                "sellerId": 2,
+                "sellerId": "seller-2",
                 "title": "Cargador generico",
                 "description": "Cargador USB",
                 "price": 12.99,

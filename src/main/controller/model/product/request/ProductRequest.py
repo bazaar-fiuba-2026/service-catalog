@@ -10,7 +10,7 @@ from src.main.errors_middleware.exceptions.BadRequestException import (
 class ProductRequest(BaseModel):
     """Request body used to create a product."""
 
-    sellerId: StrictInt
+    sellerId: str
     title: str
     description: str
     price: Union[float, int]
@@ -35,8 +35,8 @@ class ProductRequest(BaseModel):
     @field_validator("sellerId", mode="before")
     @classmethod
     def validate_seller_id(cls, v):
-        if isinstance(v, (bool, str, float)):
-            raise BadRequestException("Seller id must be an integer")
+        if isinstance(v, (bool, int, float)):
+            raise BadRequestException("Seller id must be a string")
         return v
 
     @field_validator("price", mode="before")

@@ -9,3 +9,4 @@ venv/
 .coverage
 coverage.json
 /docs
+CLAUDE.md 

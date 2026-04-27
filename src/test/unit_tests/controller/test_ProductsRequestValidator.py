@@ -13,7 +13,7 @@ from src.main.errors_middleware.exceptions.BadRequestException import (
 
 
 def make_create_request(**overrides):
-    defaults = dict(sellerId=1, title="Title", description="Desc", price=10.0)
+    defaults = dict(sellerId="seller-1", title="Title", description="Desc", price=10.0)
     defaults.update(overrides)
     return ProductRequest(**defaults)
 
@@ -44,13 +44,13 @@ class TestValidateCreateProduct:
         with pytest.raises(BadRequestException):
             validate_create_product(make_create_request(title="   "))
 
-    def test_zero_seller_id_raises(self):
+    def test_empty_seller_id_raises(self):
         with pytest.raises(BadRequestException):
-            validate_create_product(make_create_request(sellerId=0))
+            validate_create_product(make_create_request(sellerId=""))
 
-    def test_negative_seller_id_raises(self):
+    def test_whitespace_seller_id_raises(self):
         with pytest.raises(BadRequestException):
-            validate_create_product(make_create_request(sellerId=-1))
+            validate_create_product(make_create_request(sellerId="   "))
 
     def test_empty_description_raises(self):
         with pytest.raises(BadRequestException):
