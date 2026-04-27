@@ -10,7 +10,9 @@ from src.main.errors_middleware.exceptions.BadRequestException import (
 
 class TestProductRequest:
     def test_valid_request_ok(self):
-        req = ProductRequest(sellerId="seller-1", title="T", description="D", price=10.0)
+        req = ProductRequest(
+            sellerId="seller-1", title="T", description="D", price=10.0
+        )
         assert req.sellerId == "seller-1"
 
     def test_boolean_seller_id_raises(self):
@@ -27,7 +29,9 @@ class TestProductRequest:
 
     def test_string_price_raises(self):
         with pytest.raises(BadRequestException):
-            ProductRequest(sellerId="seller-1", title="T", description="D", price="cheap")
+            ProductRequest(
+                sellerId="seller-1", title="T", description="D", price="cheap"
+            )
 
     def test_integer_title_raises(self):
         with pytest.raises(BadRequestException):
@@ -42,7 +46,9 @@ class TestProductRequest:
         assert req.price == 9
 
     def test_float_price_accepted(self):
-        req = ProductRequest(sellerId="seller-1", title="T", description="D", price=9.99)
+        req = ProductRequest(
+            sellerId="seller-1", title="T", description="D", price=9.99
+        )
         assert req.price == 9.99
 
 

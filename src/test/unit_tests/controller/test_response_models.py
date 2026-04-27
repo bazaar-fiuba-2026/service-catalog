@@ -37,14 +37,18 @@ class TestProductResponse:
         assert response.price == 5.56
 
     def test_from_integer_price(self):
-        product = Product(id=1, seller_id="seller-1", title="T", description="D", price=7)
+        product = Product(
+            id=1, seller_id="seller-1", title="T", description="D", price=7
+        )
         response = ProductResponse.from_(product)
         assert response.price == 7.0
 
 
 class TestProductDataResponse:
     def test_wraps_single_response(self):
-        product = Product(id=1, seller_id="seller-1", title="T", description="D", price=10.0)
+        product = Product(
+            id=1, seller_id="seller-1", title="T", description="D", price=10.0
+        )
         inner = ProductResponse.from_(product)
         wrapper = ProductDataResponse(data=inner)
         assert wrapper.data == inner
@@ -53,7 +57,9 @@ class TestProductDataResponse:
 class TestProductListDataResponse:
     def test_wraps_list_of_responses(self):
         products = [
-            Product(id=i, seller_id="seller-1", title=f"P{i}", description="D", price=10.0)
+            Product(
+                id=i, seller_id="seller-1", title=f"P{i}", description="D", price=10.0
+            )
             for i in range(1, 3)
         ]
         responses = [ProductResponse.from_(p) for p in products]
