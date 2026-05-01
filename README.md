@@ -93,7 +93,7 @@ POST /products
 | `price`       | float   | sí        | Precio del producto. Debe ser mayor a 0. Se redondea hacia arriba  |
 | `image_url`   | string  | no        | URL de la imagen del producto                                      |
 | `category_id` | integer | no        | ID de la categoría. Si se omite, se asigna la categoría "Otros"    |
-| `stock`       | integer | no        | Cantidad inicial en stock. Debe ser ≥ 0                            |
+| `stock`       | integer | sí        | Cantidad inicial en stock. Debe ser > 0 (entero positivo)          |
 
 **Response `201 Created`**
 
@@ -121,7 +121,7 @@ POST /products
 
 | Status | Descripción                                                                          |
 |--------|--------------------------------------------------------------------------------------|
-| `400`  | `price` ≤ 0, `title` vacío, `description` vacía, `sellerId` vacío, `stock` negativo  |
+| `400`  | `price` ≤ 0, `title` vacío, `description` vacía, `sellerId` vacío, `stock` ≤ 0       |
 | `400`  | `category_id` no existe                                                              |
 
 ---
@@ -136,13 +136,14 @@ Soporta filtros opcionales mediante query params. Si no se pasan filtros, devuel
 
 **Query params**
 
-| Param         | Tipo    | Descripción                                                                                     |
-|---------------|---------|-------------------------------------------------------------------------------------------------|
-| `search`      | string  | Búsqueda por palabra clave en título o descripción (case-insensitive, búsqueda parcial)         |
-| `category_id` | integer | Filtra por categoría                                                                            |
-| `in_stock`    | boolean | Si es `true`, devuelve solo productos con stock registrado y cantidad > 0                       |
-| `limit`       | integer | Máximo de productos a devolver                                                                  |
-| `ids`         | string  | Lista de IDs separados por coma (ej: `1,2,3`). Ignora los demás filtros salvo `limit`          |
+| Param         | Tipo    | Default | Descripción                                                                                     |
+|---------------|---------|---------|-------------------------------------------------------------------------------------------------|
+| `search`      | string  | —       | Búsqueda por palabra clave en título o descripción (case-insensitive, búsqueda parcial)         |
+| `category_id` | integer | —       | Filtra por categoría                                                                            |
+| `in_stock`    | boolean | `true`  | Si es `true`, devuelve solo productos con stock > 0. Por defecto excluye agotados               |
+| `page`        | integer | `1`     | Número de página (≥ 1)                                                                          |
+| `page_size`   | integer | `20`    | Productos por página (1–100)                                                                    |
+| `ids`         | string  | —       | Lista de IDs separados por coma (ej: `1,2,3`). Ignora los demás filtros salvo paginación       |
 
 > **Nota:** Los parámetros `search`, `category_id` e `in_stock` se combinan con `AND`. El parámetro `ids` tiene prioridad y anula `search`, `category_id` e `in_stock`.
 
@@ -166,11 +167,17 @@ Soporta filtros opcionales mediante query params. Si no se pasan filtros, devuel
       "createdAt": "2024-01-01T00:00:00",
       "updatedAt": "2024-01-01T00:00:00"
     }
-  ]
+  ],
+  "pagination": {
+    "page": 1,
+    "page_size": 20,
+    "total": 87,
+    "total_pages": 5
+  }
 }
 ```
 
-Retorna `{ "data": [] }` si no hay productos que coincidan.
+Si no hay productos que coincidan, `data` es `[]` y `pagination.total` es `0`.
 
 ---
 
@@ -586,6 +593,14 @@ Se mantiene una separación explícita de los DTOs de cada capa, diferenciando l
 ### SQL dinámico sin ORM
 
 El filtrado de productos (`GET /products`) construye la query SQL dinámicamente: una query base se carga desde un archivo `.sql`, y los fragmentos de condición (`WHERE`, `AND`) se cargan desde archivos `.sql` individuales. Python solo maneja la estructura (la palabra `WHERE`, el `AND` de unión, el `LIMIT`), manteniendo toda la lógica SQL en archivos.
+
+### Stock obligatorio
+
+El campo `stock` es requerido al crear un producto y debe ser > 0. Un producto puede quedar con stock 0 posteriormente (vendido/agotado) mediante el endpoint de ajuste de stock, pero no puede crearse ya agotado. El catálogo (`GET /products`) excluye productos agotados por defecto (`in_stock=true`); pasando `in_stock=false` se incluyen todos.
+
+### Paginación
+
+`GET /products` devuelve los resultados paginados. Cada request ejecuta dos queries con las mismas condiciones `WHERE`: una de datos (con `LIMIT` y `OFFSET`) y una de conteo (`SELECT COUNT(*)`). La respuesta incluye el objeto `pagination` con `page`, `page_size`, `total` y `total_pages`.
 
 ### Categorías y stock
 

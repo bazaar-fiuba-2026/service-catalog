@@ -671,12 +671,25 @@ class TestProductsFilteringIntegration:
         assert len(data) == 1
         assert data[0]["title"] == "Monitor 4K"
 
-    def test_limit_results(self, client: TestClient):
-        self._setup_products(client)
+    def test_pagination(self, client: TestClient):
+        self._setup_products(client)  # creates 3 products
 
-        response = client.get("/products?limit=2")
+        response = client.get("/products?page=1&page_size=2")
         assert response.status_code == 200
-        assert len(response.json()["data"]) == 2
+        body = response.json()
+        assert len(body["data"]) == 2
+        assert body["pagination"]["page"] == 1
+        assert body["pagination"]["page_size"] == 2
+        assert body["pagination"]["total"] == 3
+        assert body["pagination"]["total_pages"] == 2
+
+        response2 = client.get("/products?page=2&page_size=2")
+        assert response2.status_code == 200
+        body2 = response2.json()
+        assert len(body2["data"]) == 1
+        assert body2["pagination"]["page"] == 2
+        assert body2["pagination"]["total"] == 3
+        assert body2["pagination"]["total_pages"] == 2
 
     def test_fetch_by_ids(self, client: TestClient):
         setup = self._setup_products(client)

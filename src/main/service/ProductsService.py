@@ -64,14 +64,16 @@ class ProductsService:
         search: str = None,
         category_id: int = None,
         ids: str = None,
-        limit: int = None,
+        page: int = 1,
+        page_size: int = 20,
         in_stock: bool = False,
-    ) -> list[Product]:
+    ) -> tuple[list[Product], int]:
         return self.repository.get_filtered(
             search=search,
             category_id=category_id,
             ids=ids,
-            limit=limit,
+            page=page,
+            page_size=page_size,
             in_stock=in_stock,
         )
 

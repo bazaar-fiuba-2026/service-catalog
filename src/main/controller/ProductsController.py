@@ -9,6 +9,7 @@ from src.main.controller.model.product.response.ProductDataResponse import (
     ProductDataResponse,
 )
 from src.main.controller.model.product.response.ProductListDataResponse import (
+    PaginationMeta,
     ProductListDataResponse,
 )
 from src.main.service.ProductsService import ProductsService
@@ -39,18 +40,23 @@ def get_all_products(
     search: Optional[str] = Query(None),
     category_id: Optional[int] = Query(None),
     ids: Optional[str] = Query(None),
-    limit: Optional[int] = Query(None),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
     in_stock: Optional[bool] = Query(None),
     products_service: ProductsService = Depends(get_products_service),
 ):
-    products = products_service.get_filtered_products(
+    products, total = products_service.get_filtered_products(
         search=search,
         category_id=category_id,
         ids=ids,
-        limit=limit,
+        page=page,
+        page_size=page_size,
         in_stock=in_stock if in_stock is not None else True,
     )
-    return ProductListDataResponse(data=[ProductResponse.from_(p) for p in products])
+    return ProductListDataResponse(
+        data=[ProductResponse.from_(p) for p in products],
+        pagination=PaginationMeta.from_(page, page_size, total),
+    )
 
 
 @router.get("/{id}", response_model=ProductDataResponse, status_code=200)
