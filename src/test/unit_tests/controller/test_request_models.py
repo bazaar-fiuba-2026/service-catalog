@@ -11,7 +11,7 @@ from src.main.errors_middleware.exceptions.BadRequestException import (
 class TestProductRequest:
     def test_valid_request_ok(self):
         req = ProductRequest(
-            sellerId="seller-1", title="T", description="D", price=10.0
+            sellerId="seller-1", title="T", description="D", price=10.0, stock=5
         )
         assert req.sellerId == "seller-1"
 
@@ -42,12 +42,12 @@ class TestProductRequest:
             ProductRequest(sellerId="seller-1", title="T", description=True, price=10.0)
 
     def test_integer_price_accepted(self):
-        req = ProductRequest(sellerId="seller-1", title="T", description="D", price=9)
+        req = ProductRequest(sellerId="seller-1", title="T", description="D", price=9, stock=5)
         assert req.price == 9
 
     def test_float_price_accepted(self):
         req = ProductRequest(
-            sellerId="seller-1", title="T", description="D", price=9.99
+            sellerId="seller-1", title="T", description="D", price=9.99, stock=5
         )
         assert req.price == 9.99
 

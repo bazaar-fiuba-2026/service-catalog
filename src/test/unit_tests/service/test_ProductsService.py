@@ -1,5 +1,5 @@
 import pytest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from datetime import datetime
 from src.main.service.ProductsService import ProductsService
 from src.main.service.model.Product import Product
@@ -41,10 +41,16 @@ class TestProductsService:
             title="Test Product",
             description="Test Description",
             price=99.99,
+            stock=5,
         )
         products_service.repository.create.return_value = sample_product
 
-        result = products_service.create_product(rq)
+        mock_stock = Mock()
+        mock_stock.quantity = 5
+
+        with patch("src.main.service.ProductsService.StockService") as mock_cls:
+            mock_cls.return_value.create_stock.return_value = mock_stock
+            result = products_service.create_product(rq)
 
         assert result == sample_product
         products_service.repository.create.assert_called_once()
@@ -53,6 +59,23 @@ class TestProductsService:
         assert call_args.title == "Test Product"
         assert call_args.description == "Test Description"
         assert call_args.price == 99.99
+
+    def test_create_product_with_zero_stock_raises_bad_request(
+        self, products_service
+    ):
+        from src.main.errors_middleware.exceptions.BadRequestException import (
+            BadRequestException,
+        )
+
+        rq = ProductRequest(
+            sellerId="seller-1",
+            title="Test",
+            description="Test",
+            price=10.0,
+            stock=0,
+        )
+        with pytest.raises(BadRequestException):
+            products_service.create_product(rq)
 
     def test_get_all_products_ok(self, products_service, sample_product):
         expected_products = [sample_product]

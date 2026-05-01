@@ -48,7 +48,7 @@ def get_all_products(
         category_id=category_id,
         ids=ids,
         limit=limit,
-        in_stock=in_stock or False,
+        in_stock=in_stock if in_stock is not None else True,
     )
     return ProductListDataResponse(data=[ProductResponse.from_(p) for p in products])
 
