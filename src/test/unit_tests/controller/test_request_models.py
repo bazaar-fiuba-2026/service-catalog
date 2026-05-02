@@ -39,7 +39,9 @@ class TestProductRequest:
 
     def test_boolean_description_raises(self):
         with pytest.raises(BadRequestException):
-            ProductRequest(seller_id="seller-1", title="T", description=True, price=10.0)
+            ProductRequest(
+                seller_id="seller-1", title="T", description=True, price=10.0
+            )
 
     def test_integer_price_accepted(self):
         req = ProductRequest(
