@@ -738,6 +738,30 @@ class TestProductsFilteringIntegration:
         assert response.status_code == 200
         assert response.json()["data"] == []
 
+    def test_search_is_accent_insensitive(self, client: TestClient):
+        client.post(
+            "/products",
+            json={
+                "sellerId": "seller-1",
+                "title": "Teclado mecánico",
+                "description": "Con switches azules",
+                "price": 80.0,
+                "stock": 5,
+            },
+        )
+
+        # Search without accent matches title with accent
+        response = client.get("/products?search=mecanico")
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 1
+        assert data[0]["title"] == "Teclado mecánico"
+
+        # Search with accent also matches
+        response_accented = client.get("/products?search=mecánico")
+        assert response_accented.status_code == 200
+        assert len(response_accented.json()["data"]) == 1
+
     def test_catalog_excludes_sold_out_products_by_default(self, client: TestClient):
         resp = client.post(
             "/products",

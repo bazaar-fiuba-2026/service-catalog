@@ -41,6 +41,9 @@ def init_database():
     try:
         cur = conn.cursor()
 
+        logger.info("Enabling unaccent extension")
+        cur.execute("CREATE EXTENSION IF NOT EXISTS unaccent")
+
         logger.info("Creating categories table")
         cur.execute(
             load_query(QUERY_CREATE_TABLE_CATEGORIES, CATEGORY_QUERIES_SUBDIRECTORY)

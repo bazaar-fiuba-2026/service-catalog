@@ -1,1 +1,1 @@
-(p.title ILIKE %s OR p.description ILIKE %s)
+(unaccent(p.title) ILIKE unaccent(%s) OR unaccent(p.description) ILIKE unaccent(%s))
