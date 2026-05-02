@@ -38,12 +38,12 @@ class ProductsService:
         return default.id
 
     def create_product(self, request: ProductRequest) -> Product:
-        logger.info(f"Creating product for seller id={request.sellerId}")
+        logger.info(f"Creating product for seller id={request.seller_id}")
         if request.stock <= 0:
             raise BadRequestException("Stock must be a positive integer")
         category_id = self._resolve_category_id(request.category_id)
         product = Product(
-            seller_id=request.sellerId,
+            seller_id=request.seller_id,
             title=request.title,
             description=request.description,
             price=round_up_2(float(request.price)),
@@ -109,6 +109,19 @@ class ProductsService:
             logger.warning(f"Product not found for update id={product_id}")
             raise NotFoundError(f"Product with id {product_id} not found")
         return product
+
+    def update_image(
+        self, product_id: int, file_bytes: bytes, filename: str, content_type: str
+    ) -> Product:
+        logger.info(f"Uploading image for product id={product_id}")
+        from src.main.utils.storage_client import upload_image
+
+        product = self.repository.get_by_id(product_id)
+        if product is None:
+            raise NotFoundError(f"Product with id {product_id} not found")
+        image_url = upload_image(file_bytes, filename, content_type)
+        updated = self.repository.update_image_url(product_id, image_url)
+        return updated
 
     def enable_product(self, product_id: int, enabled: bool) -> Product:
         logger.info(f"Toggling enabled={enabled} for product id={product_id}")

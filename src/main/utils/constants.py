@@ -19,6 +19,7 @@ QUERY_OFFSET_RESULTS = "offset_results.sql"
 QUERY_COUNT_PRODUCTS_FILTERED_BASE = "count_products_filtered_base.sql"
 QUERY_GET_PRODUCT_BY_ID = "get_product_by_id.sql"
 QUERY_UPDATE_PRODUCT = "update_product.sql"
+QUERY_UPDATE_PRODUCT_IMAGE = "update_product_image.sql"
 QUERY_DELETE_PRODUCT = "delete_product.sql"
 
 QUERY_CREATE_TABLE_CATEGORIES = "create_table_categories.sql"

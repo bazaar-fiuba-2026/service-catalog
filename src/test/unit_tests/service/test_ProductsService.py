@@ -37,7 +37,7 @@ class TestProductsService:
 
     def test_create_product_ok(self, products_service, sample_product):
         rq = ProductRequest(
-            sellerId="seller-1",
+            seller_id="seller-1",
             title="Test Product",
             description="Test Description",
             price=99.99,
@@ -66,7 +66,7 @@ class TestProductsService:
         )
 
         rq = ProductRequest(
-            sellerId="seller-1",
+            seller_id="seller-1",
             title="Test",
             description="Test",
             price=10.0,
