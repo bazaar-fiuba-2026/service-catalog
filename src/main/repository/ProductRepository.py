@@ -30,6 +30,7 @@ from src.main.utils.constants import (
     QUERY_OFFSET_RESULTS,
     QUERY_TOGGLE_PRODUCT_ENABLED,
     QUERY_UPDATE_PRODUCT,
+    QUERY_UPDATE_PRODUCT_IMAGE,
 )
 from src.main.service.model.Product import Product
 from src.main.repository.db_utils import get_db_connection, load_query
@@ -182,6 +183,22 @@ class ProductRepository:
                 select_query = load_query(
                     QUERY_GET_PRODUCT_BY_ID, PRODUCT_QUERIES_SUBDIRECTORY
                 )
+                cur.execute(select_query, (product_id,))
+                row = cur.fetchone()
+                return self._row_to_product(row) if row else None
+
+    def update_image_url(self, product_id: int, image_url: str) -> Product | None:
+        query = load_query(QUERY_UPDATE_PRODUCT_IMAGE, PRODUCT_QUERIES_SUBDIRECTORY)
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(query, (image_url, product_id))
+                if cur.rowcount == 0:
+                    conn.commit()
+                    return None
+                conn.commit()
+
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                select_query = load_query(QUERY_GET_PRODUCT_BY_ID, PRODUCT_QUERIES_SUBDIRECTORY)
                 cur.execute(select_query, (product_id,))
                 row = cur.fetchone()
                 return self._row_to_product(row) if row else None

@@ -110,6 +110,16 @@ class ProductsService:
             raise NotFoundError(f"Product with id {product_id} not found")
         return product
 
+    def update_image(self, product_id: int, file_bytes: bytes, filename: str, content_type: str) -> Product:
+        logger.info(f"Uploading image for product id={product_id}")
+        from src.main.utils.storage_client import upload_image
+        product = self.repository.get_by_id(product_id)
+        if product is None:
+            raise NotFoundError(f"Product with id {product_id} not found")
+        image_url = upload_image(file_bytes, filename, content_type)
+        updated = self.repository.update_image_url(product_id, image_url)
+        return updated
+
     def enable_product(self, product_id: int, enabled: bool) -> Product:
         logger.info(f"Toggling enabled={enabled} for product id={product_id}")
         product = self.repository.toggle_enabled(product_id, enabled)

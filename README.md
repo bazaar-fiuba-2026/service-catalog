@@ -356,6 +356,39 @@ Devuelve el producto actualizado con el nuevo valor de `enabled`.
 
 ---
 
+#### Actualizar imagen del producto
+
+```
+PATCH /products/{id}/image
+```
+
+Sube una imagen al storage de Supabase y actualiza el campo `imageUrl` del producto. El request debe enviarse como `multipart/form-data` (no JSON).
+
+**Path params**
+
+| Param | Tipo    | Descripción     |
+|-------|---------|-----------------|
+| `id`  | integer | ID del producto |
+
+**Form data**
+
+| Campo  | Tipo | Requerido | Descripción          |
+|--------|------|-----------|----------------------|
+| `file` | file | sí        | Archivo de imagen    |
+
+**Response `200 OK`**
+
+Devuelve el producto actualizado con la nueva `imageUrl` apuntando al storage de Supabase.
+
+**Errores**
+
+| Status | Descripción                          |
+|--------|--------------------------------------|
+| `404`  | No existe un producto con ese ID     |
+| `500`  | Error al subir la imagen a Supabase  |
+
+---
+
 #### Eliminar producto
 
 ```
@@ -594,6 +627,24 @@ Copiá el archivo de ejemplo y completá las variables de entorno:
 ```bash
 cp .env-example .env
 ```
+
+### Configurar Supabase Storage (para subida de imágenes)
+
+El endpoint `PATCH /products/{id}/image` requiere un bucket de Supabase configurado:
+
+1. Crear un bucket llamado `product-images` en Supabase Dashboard → Storage → New bucket, con visibilidad **pública**.
+2. Obtener las credenciales en Settings → API:
+   - **Project URL** → `SUPABASE_URL`
+   - Clave **service_role** → `SUPABASE_KEY` (no usar la clave `anon`)
+3. Completar en `.env`:
+
+```
+SUPABASE_URL=https://<proyecto>.supabase.co
+SUPABASE_KEY=<service_role_key>
+SUPABASE_BUCKET=product-images
+```
+
+Sin estas variables, el endpoint de imagen devuelve `500`.
 
 ### Levantar la aplicación
 
