@@ -861,3 +861,63 @@ class TestProductsEnabledIntegration:
     ):
         response = client.patch("/products/99999/enabled", json={"enabled": False})
         assert response.status_code == 404
+
+
+class TestProductsSellerFilterIntegration:
+    def _create_product(self, client: TestClient, seller_id: str, title: str) -> dict:
+        resp = client.post(
+            "/products",
+            json={
+                "sellerId": seller_id,
+                "title": title,
+                "description": "Descripcion test",
+                "price": 50.0,
+                "stock": 5,
+            },
+        )
+        assert resp.status_code == 201
+        return resp.json()["data"]
+
+    def test_filter_by_seller_id_returns_only_that_sellers_products(
+        self, client: TestClient
+    ):
+        p1 = self._create_product(client, "seller-1", "Producto seller 1")
+        self._create_product(client, "seller-2", "Producto seller 2")
+
+        response = client.get("/products?seller_id=seller-1")
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 1
+        assert data[0]["id"] == p1["id"]
+        assert data[0]["sellerId"] == "seller-1"
+
+    def test_filter_by_seller_id_with_no_products_returns_empty(
+        self, client: TestClient
+    ):
+        self._create_product(client, "seller-1", "Producto seller 1")
+
+        response = client.get("/products?seller_id=seller-999")
+        assert response.status_code == 200
+        assert response.json()["data"] == []
+
+    def test_filter_by_seller_id_combined_with_search(self, client: TestClient):
+        self._create_product(client, "seller-1", "Laptop gamer")
+        self._create_product(client, "seller-1", "Monitor 4K")
+        self._create_product(client, "seller-2", "Laptop barata")
+
+        response = client.get("/products?seller_id=seller-1&search=laptop")
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 1
+        assert data[0]["title"] == "Laptop gamer"
+
+    def test_filter_by_seller_id_excludes_disabled_products(self, client: TestClient):
+        p1 = self._create_product(client, "seller-1", "Producto activo")
+        p2 = self._create_product(client, "seller-1", "Producto deshabilitado")
+        client.patch(f"/products/{p2['id']}/enabled", json={"enabled": False})
+
+        response = client.get("/products?seller_id=seller-1")
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 1
+        assert data[0]["id"] == p1["id"]

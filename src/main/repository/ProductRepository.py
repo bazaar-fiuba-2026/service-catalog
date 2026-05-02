@@ -16,6 +16,7 @@ from src.main.utils.constants import (
     QUERY_CREATE_PRODUCT,
     QUERY_DELETE_PRODUCT,
     QUERY_FILTER_BY_ENABLED,
+    QUERY_FILTER_BY_SELLER,
     QUERY_GET_ALL_PRODUCTS,
     QUERY_GET_PRODUCT_BY_ID,
     QUERY_COUNT_PRODUCTS_FILTERED_BASE,
@@ -84,6 +85,7 @@ class ProductRepository:
         search: str = None,
         category_id: int = None,
         ids: str = None,
+        seller_id: str = None,
         page: int = 1,
         page_size: int = 20,
         in_stock: bool = False,
@@ -95,6 +97,10 @@ class ProductRepository:
         count_base = load_query(QUERY_COUNT_PRODUCTS_FILTERED_BASE, PRODUCT_QUERIES_SUBDIRECTORY)
         conditions = [fragment(QUERY_FILTER_BY_ENABLED)]
         params = []
+
+        if seller_id is not None:
+            conditions.append(fragment(QUERY_FILTER_BY_SELLER))
+            params.append(seller_id)
 
         if ids is not None:
             id_list = [int(i.strip()) for i in ids.split(",") if i.strip()]
