@@ -1,5 +1,5 @@
 from typing import Optional
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, UploadFile, File
 from src.main.controller.model.product.request.ProductRequest import ProductRequest
 from src.main.controller.model.product.request.ToggleProductEnabledRequest import (
     ToggleProductEnabledRequest,
@@ -87,6 +87,22 @@ def update_product(
 ):
     validate_update_product(request)
     product = products_service.update_product(id, request)
+    return ProductDataResponse(data=ProductResponse.from_(product))
+
+
+@router.patch("/{id}/image", response_model=ProductDataResponse, status_code=200)
+def update_product_image(
+    id: int,
+    file: UploadFile = File(...),
+    products_service: ProductsService = Depends(get_products_service),
+):
+    file_bytes = file.file.read()
+    product = products_service.update_image(
+        product_id=id,
+        file_bytes=file_bytes,
+        filename=f"{id}_{file.filename}",
+        content_type=file.content_type,
+    )
     return ProductDataResponse(data=ProductResponse.from_(product))
 
 

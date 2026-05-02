@@ -76,7 +76,7 @@ POST /products
 
 ```json
 {
-  "sellerId": "seller-abc",
+  "seller_id": "seller-abc",
   "title": "iPhone 15",
   "description": "Smartphone Apple último modelo",
   "price": 999.00,
@@ -88,7 +88,7 @@ POST /products
 
 | Campo         | Tipo    | Requerido | Descripción                                                        |
 |---------------|---------|-----------|--------------------------------------------------------------------|
-| `sellerId`    | string  | sí        | ID del vendedor. No puede estar vacío. No acepta enteros ni booleanos |
+| `seller_id`    | string  | sí        | ID del vendedor. No puede estar vacío. No acepta enteros ni booleanos |
 | `title`       | string  | sí        | Nombre del producto. No puede estar vacío                          |
 | `description` | string  | sí        | Descripción del producto. No puede estar vacía                     |
 | `price`       | float   | sí        | Precio del producto. Debe ser mayor a 0. Se redondea hacia arriba  |
@@ -102,19 +102,19 @@ POST /products
 {
   "data": {
     "id": 1,
-    "sellerId": "seller-abc",
+    "seller_id": "seller-abc",
     "title": "iPhone 15",
     "description": "Smartphone Apple último modelo",
     "price": 999.00,
-    "imageUrl": "https://example.com/iphone15.jpg",
+    "image_url": "https://example.com/iphone15.jpg",
     "category": {
       "id": 2,
       "name": "Electrónica"
     },
     "stock": 50,
     "enabled": true,
-    "createdAt": "2024-01-01T00:00:00",
-    "updatedAt": "2024-01-01T00:00:00"
+    "created_at": "2024-01-01T00:00:00",
+    "updated_at": "2024-01-01T00:00:00"
   }
 }
 ```
@@ -125,7 +125,7 @@ POST /products
 
 | Status | Descripción                                                                          |
 |--------|--------------------------------------------------------------------------------------|
-| `400`  | `price` ≤ 0, `title` vacío, `description` vacía, `sellerId` vacío, `stock` ≤ 0       |
+| `400`  | `price` ≤ 0, `title` vacío, `description` vacía, `seller_id` vacío, `stock` ≤ 0       |
 | `400`  | `category_id` no existe                                                              |
 
 ---
@@ -159,19 +159,19 @@ Soporta filtros opcionales mediante query params. Si no se pasan filtros, devuel
   "data": [
     {
       "id": 1,
-      "sellerId": "seller-abc",
+      "seller_id": "seller-abc",
       "title": "iPhone 15",
       "description": "Smartphone Apple último modelo",
       "price": 999.00,
-      "imageUrl": "https://example.com/iphone15.jpg",
+      "image_url": "https://example.com/iphone15.jpg",
       "category": {
         "id": 2,
         "name": "Electrónica"
       },
       "stock": 50,
       "enabled": true,
-      "createdAt": "2024-01-01T00:00:00",
-      "updatedAt": "2024-01-01T00:00:00"
+      "created_at": "2024-01-01T00:00:00",
+      "updated_at": "2024-01-01T00:00:00"
     }
   ],
   "pagination": {
@@ -205,19 +205,19 @@ GET /products/{id}
 {
   "data": {
     "id": 1,
-    "sellerId": "seller-abc",
+    "seller_id": "seller-abc",
     "title": "iPhone 15",
     "description": "Smartphone Apple último modelo",
     "price": 999.00,
-    "imageUrl": "https://example.com/iphone15.jpg",
+    "image_url": "https://example.com/iphone15.jpg",
     "category": {
       "id": 2,
       "name": "Electrónica"
     },
     "stock": 50,
     "enabled": true,
-    "createdAt": "2024-01-01T00:00:00",
-    "updatedAt": "2024-01-01T00:00:00"
+    "created_at": "2024-01-01T00:00:00",
+    "updated_at": "2024-01-01T00:00:00"
   }
 }
 ```
@@ -270,19 +270,19 @@ PUT /products/{id}
 {
   "data": {
     "id": 1,
-    "sellerId": "seller-abc",
+    "seller_id": "seller-abc",
     "title": "iPhone 15 Pro",
     "description": "Versión Pro con titanio",
     "price": 1199.00,
-    "imageUrl": "https://example.com/iphone15pro.jpg",
+    "image_url": "https://example.com/iphone15pro.jpg",
     "category": {
       "id": 2,
       "name": "Electrónica"
     },
     "stock": 50,
     "enabled": true,
-    "createdAt": "2024-01-01T00:00:00",
-    "updatedAt": "2024-01-02T00:00:00"
+    "created_at": "2024-01-01T00:00:00",
+    "updated_at": "2024-01-02T00:00:00"
   }
 }
 ```
@@ -331,19 +331,19 @@ Devuelve el producto actualizado con el nuevo valor de `enabled`.
 {
   "data": {
     "id": 1,
-    "sellerId": "seller-abc",
+    "seller_id": "seller-abc",
     "title": "iPhone 15",
     "description": "Smartphone Apple último modelo",
     "price": 999.00,
-    "imageUrl": "https://example.com/iphone15.jpg",
+    "image_url": "https://example.com/iphone15.jpg",
     "category": {
       "id": 2,
       "name": "Electrónica"
     },
     "stock": 50,
     "enabled": false,
-    "createdAt": "2024-01-01T00:00:00",
-    "updatedAt": "2024-01-02T00:00:00"
+    "created_at": "2024-01-01T00:00:00",
+    "updated_at": "2024-01-02T00:00:00"
   }
 }
 ```
@@ -353,6 +353,39 @@ Devuelve el producto actualizado con el nuevo valor de `enabled`.
 | Status | Descripción                          |
 |--------|--------------------------------------|
 | `404`  | No existe un producto con ese ID     |
+
+---
+
+#### Actualizar imagen del producto
+
+```
+PATCH /products/{id}/image
+```
+
+Sube una imagen al storage de Supabase y actualiza el campo `image_url` del producto. El request debe enviarse como `multipart/form-data` (no JSON).
+
+**Path params**
+
+| Param | Tipo    | Descripción     |
+|-------|---------|-----------------|
+| `id`  | integer | ID del producto |
+
+**Form data**
+
+| Campo  | Tipo | Requerido | Descripción          |
+|--------|------|-----------|----------------------|
+| `file` | file | sí        | Archivo de imagen    |
+
+**Response `200 OK`**
+
+Devuelve el producto actualizado con la nueva `image_url` apuntando al storage de Supabase.
+
+**Errores**
+
+| Status | Descripción                          |
+|--------|--------------------------------------|
+| `404`  | No existe un producto con ese ID     |
+| `500`  | Error al subir la imagen a Supabase  |
 
 ---
 
@@ -486,7 +519,7 @@ GET /products/{id}/stock
 ```json
 {
   "data": {
-    "productId": 1,
+    "product_id": 1,
     "quantity": 50
   }
 }
@@ -531,7 +564,7 @@ PATCH /products/{id}/stock
 ```json
 {
   "data": {
-    "productId": 1,
+    "product_id": 1,
     "quantity": 60
   }
 }
@@ -594,6 +627,24 @@ Copiá el archivo de ejemplo y completá las variables de entorno:
 ```bash
 cp .env-example .env
 ```
+
+### Configurar Supabase Storage (para subida de imágenes)
+
+El endpoint `PATCH /products/{id}/image` requiere un bucket de Supabase configurado:
+
+1. Crear un bucket llamado `product-images` en Supabase Dashboard → Storage → New bucket, con visibilidad **pública**.
+2. Obtener las credenciales en Settings → API:
+   - **Project URL** → `SUPABASE_URL`
+   - Clave **service_role** → `SUPABASE_KEY` (no usar la clave `anon`)
+3. Completar en `.env`:
+
+```
+SUPABASE_URL=https://<proyecto>.supabase.co
+SUPABASE_KEY=<service_role_key>
+SUPABASE_BUCKET=product-images
+```
+
+Sin estas variables, el endpoint de imagen devuelve `500`.
 
 ### Levantar la aplicación
 

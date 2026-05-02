@@ -27,11 +27,11 @@ class TestProductResponse:
     def test_from_maps_all_fields(self, sample_product):
         response = ProductResponse.from_(sample_product)
         assert response.id == 1
-        assert response.sellerId == "seller-2"
+        assert response.seller_id == "seller-2"
         assert response.title == "Test"
         assert response.description == "Desc"
-        assert response.createdAt == datetime(2024, 1, 1)
-        assert response.updatedAt == datetime(2024, 1, 2)
+        assert response.created_at == datetime(2024, 1, 1)
+        assert response.updated_at == datetime(2024, 1, 2)
 
     def test_from_applies_round_up_to_price(self, sample_product):
         response = ProductResponse.from_(sample_product)
