@@ -14,7 +14,7 @@ from src.main.errors_middleware.exceptions.BadRequestException import (
 
 def make_create_request(**overrides):
     defaults = dict(
-        sellerId="seller-1", title="Title", description="Desc", price=10.0, stock=5
+        seller_id="seller-1", title="Title", description="Desc", price=10.0, stock=5
     )
     defaults.update(overrides)
     return ProductRequest(**defaults)
@@ -48,11 +48,11 @@ class TestValidateCreateProduct:
 
     def test_empty_seller_id_raises(self):
         with pytest.raises(BadRequestException):
-            validate_create_product(make_create_request(sellerId=""))
+            validate_create_product(make_create_request(seller_id=""))
 
     def test_whitespace_seller_id_raises(self):
         with pytest.raises(BadRequestException):
-            validate_create_product(make_create_request(sellerId="   "))
+            validate_create_product(make_create_request(seller_id="   "))
 
     def test_empty_description_raises(self):
         with pytest.raises(BadRequestException):

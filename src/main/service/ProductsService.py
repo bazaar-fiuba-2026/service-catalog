@@ -38,12 +38,12 @@ class ProductsService:
         return default.id
 
     def create_product(self, request: ProductRequest) -> Product:
-        logger.info(f"Creating product for seller id={request.sellerId}")
+        logger.info(f"Creating product for seller id={request.seller_id}")
         if request.stock <= 0:
             raise BadRequestException("Stock must be a positive integer")
         category_id = self._resolve_category_id(request.category_id)
         product = Product(
-            seller_id=request.sellerId,
+            seller_id=request.seller_id,
             title=request.title,
             description=request.description,
             price=round_up_2(float(request.price)),

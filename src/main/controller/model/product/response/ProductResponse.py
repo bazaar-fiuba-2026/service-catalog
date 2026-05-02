@@ -13,16 +13,16 @@ class CategoryInProductResponse(BaseModel):
 
 class ProductResponse(BaseModel):
     id: int
-    sellerId: str
+    seller_id: str
     title: str
     description: str
     price: float = Field(..., json_schema_extra={"example": 0.01})
-    imageUrl: Optional[str]
+    image_url: Optional[str]
     category: Optional[CategoryInProductResponse]
     stock: Optional[int]
     enabled: bool
-    createdAt: datetime
-    updatedAt: datetime
+    created_at: datetime
+    updated_at: datetime
 
     @staticmethod
     def from_(product: Product) -> "ProductResponse":
@@ -33,14 +33,14 @@ class ProductResponse(BaseModel):
             )
         return ProductResponse(
             id=product.id,
-            sellerId=product.seller_id,
+            seller_id=product.seller_id,
             title=product.title,
             description=product.description,
             price=round_up_2(product.price),
-            imageUrl=product.image_url,
+            image_url=product.image_url,
             category=category,
             stock=product.stock,
             enabled=product.enabled,
-            createdAt=product.created_at,
-            updatedAt=product.updated_at,
+            created_at=product.created_at,
+            updated_at=product.updated_at,
         )

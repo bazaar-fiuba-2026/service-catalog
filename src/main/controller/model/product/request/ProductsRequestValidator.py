@@ -15,7 +15,7 @@ def validate_create_product(request: ProductRequest) -> None:
     if not request.title or not request.title.strip():
         raise BadRequestException("Title can not be empty")
 
-    if not request.sellerId or not request.sellerId.strip():
+    if not request.seller_id or not request.seller_id.strip():
         raise BadRequestException("Seller id can not be empty")
 
     if not request.description or not request.description.strip():

@@ -10,7 +10,7 @@ from src.main.errors_middleware.exceptions.BadRequestException import (
 class ProductRequest(BaseModel):
     """Request body used to create a product."""
 
-    sellerId: str
+    seller_id: str
     title: str
     description: str
     price: Union[float, int]
@@ -32,7 +32,7 @@ class ProductRequest(BaseModel):
             raise BadRequestException("Description must be a string")
         return v
 
-    @field_validator("sellerId", mode="before")
+    @field_validator("seller_id", mode="before")
     @classmethod
     def validate_seller_id(cls, v):
         if isinstance(v, (bool, int, float)):

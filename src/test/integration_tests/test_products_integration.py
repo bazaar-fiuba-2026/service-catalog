@@ -13,7 +13,7 @@ class TestProductsIntegration:
         assert get_all_response.json()["data"] == []
 
         product_payload = {
-            "sellerId": "seller-1",
+            "seller_id": "seller-1",
             "title": "Producto lifecycle",
             "description": "Descripcion lifecycle",
             "price": 100.0,
@@ -33,7 +33,7 @@ class TestProductsIntegration:
         products_after_create = get_all_after_create_response.json()["data"]
         assert len(products_after_create) == 1
         assert products_after_create[0]["id"] == product_id
-        assert products_after_create[0]["sellerId"] == product_payload["sellerId"]
+        assert products_after_create[0]["seller_id"] == product_payload["seller_id"]
         assert products_after_create[0]["title"] == product_payload["title"]
         assert products_after_create[0]["description"] == product_payload["description"]
         assert products_after_create[0]["price"] == product_payload["price"]
@@ -53,7 +53,7 @@ class TestProductsIntegration:
         assert get_by_id_after_update_response.status_code == 200
         updated_product = get_by_id_after_update_response.json()["data"]
         assert updated_product["id"] == product_id
-        assert updated_product["sellerId"] == product_payload["sellerId"]
+        assert updated_product["seller_id"] == product_payload["seller_id"]
         assert updated_product["title"] == update_payload["title"]
         assert updated_product["description"] == update_payload["description"]
         assert updated_product["price"] == update_payload["price"]
@@ -73,7 +73,7 @@ class TestProductsIntegration:
 
     def test_create_and_get_all_ok(self, client: TestClient):
         prod = {
-            "sellerId": "seller-1",
+            "seller_id": "seller-1",
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
@@ -89,21 +89,21 @@ class TestProductsIntegration:
 
         assert len(products) == 1
         assert products[0]["id"] == created_product["id"]
-        assert products[0]["sellerId"] == prod["sellerId"]
+        assert products[0]["seller_id"] == prod["seller_id"]
         assert products[0]["title"] == prod["title"]
         assert products[0]["description"] == prod["description"]
         assert products[0]["price"] == prod["price"]
 
     def test_create_and_get_all_and_by_id_ok(self, client: TestClient):
         prod1 = {
-            "sellerId": "seller-1",
+            "seller_id": "seller-1",
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
             "stock": 5,
         }
         prod2 = {
-            "sellerId": "seller-2",
+            "seller_id": "seller-2",
             "title": "Producto 2",
             "description": "Descripcion 2",
             "price": 200.0,
@@ -138,7 +138,7 @@ class TestProductsIntegration:
 
     def test_create_delete_and_get_ok(self, client: TestClient):
         prod = {
-            "sellerId": "seller-1",
+            "seller_id": "seller-1",
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
@@ -159,7 +159,7 @@ class TestProductsIntegration:
 
     def test_create_product_with_zero_price_returns_400(self, client: TestClient):
         prod = {
-            "sellerId": "seller-1",
+            "seller_id": "seller-1",
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 0,
@@ -170,7 +170,7 @@ class TestProductsIntegration:
 
     def test_create_product_with_zero_stock_returns_400(self, client: TestClient):
         prod = {
-            "sellerId": "seller-1",
+            "seller_id": "seller-1",
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 10.0,
@@ -181,7 +181,7 @@ class TestProductsIntegration:
 
     def test_create_product_with_negative_stock_returns_400(self, client: TestClient):
         prod = {
-            "sellerId": "seller-1",
+            "seller_id": "seller-1",
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 10.0,
@@ -192,7 +192,7 @@ class TestProductsIntegration:
 
     def test_create_product_with_empty_title_returns_400(self, client: TestClient):
         prod = {
-            "sellerId": "seller-1",
+            "seller_id": "seller-1",
             "title": "",
             "description": "Descripcion 1",
             "price": 100.0,
@@ -205,7 +205,7 @@ class TestProductsIntegration:
         self, client: TestClient
     ):
         prod = {
-            "sellerId": "seller-1",
+            "seller_id": "seller-1",
             "title": "Producto 1",
             "description": "",
             "price": 100.0,
@@ -216,7 +216,7 @@ class TestProductsIntegration:
 
     def test_create_product_with_empty_seller_id_returns_400(self, client: TestClient):
         prod = {
-            "sellerId": "",
+            "seller_id": "",
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
@@ -237,14 +237,14 @@ class TestProductsIntegration:
 
     def test_create_two_products_update_one_and_get_all(self, client: TestClient):
         prod1 = {
-            "sellerId": "seller-1",
+            "seller_id": "seller-1",
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
             "stock": 5,
         }
         prod2 = {
-            "sellerId": "seller-2",
+            "seller_id": "seller-2",
             "title": "Producto 2",
             "description": "Descripcion 2",
             "price": 200.0,
@@ -291,7 +291,7 @@ class TestProductsIntegration:
 
     def test_update_product_with_zero_price_returns_400(self, client: TestClient):
         post_payload = {
-            "sellerId": "seller-1",
+            "seller_id": "seller-1",
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
@@ -310,7 +310,7 @@ class TestProductsIntegration:
 
     def test_update_product_with_empty_title_returns_400(self, client: TestClient):
         post_payload = {
-            "sellerId": "seller-1",
+            "seller_id": "seller-1",
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
@@ -331,7 +331,7 @@ class TestProductsIntegration:
         self, client: TestClient
     ):
         post_payload = {
-            "sellerId": "seller-1",
+            "seller_id": "seller-1",
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
@@ -364,7 +364,7 @@ class TestProductsIntegration:
         client: TestClient,
     ):
         payload = {
-            "sellerId": True,
+            "seller_id": True,
             "title": "Prod con seller bool",
             "description": "Desc",
             "price": 10.0,
@@ -378,7 +378,7 @@ class TestProductsIntegration:
         client: TestClient,
     ):
         payload = {
-            "sellerId": "seller-1",
+            "seller_id": "seller-1",
             "title": "Prod con price bool",
             "description": "Desc",
             "price": True,
@@ -392,7 +392,7 @@ class TestProductsIntegration:
         client: TestClient,
     ):
         create_payload = {
-            "sellerId": "seller-1",
+            "seller_id": "seller-1",
             "title": "Prod a actualizar",
             "description": "Desc",
             "price": 25.0,
@@ -415,7 +415,7 @@ class TestProductsIntegration:
         client: TestClient,
     ):
         payload = {
-            "sellerId": "seller-1",
+            "seller_id": "seller-1",
             "title": "Prod con price entero",
             "description": "Desc",
             "price": 9,
@@ -430,7 +430,7 @@ class TestProductsIntegration:
         client: TestClient,
     ):
         create_payload = {
-            "sellerId": "seller-1",
+            "seller_id": "seller-1",
             "title": "Prod a actualizar",
             "description": "Desc",
             "price": 25.0,
@@ -456,7 +456,7 @@ class TestProductsRoundingIntegration:
         client: TestClient,
     ):
         payload = {
-            "sellerId": "seller-1",
+            "seller_id": "seller-1",
             "title": "Prod rounding",
             "description": "Desc",
             "price": 5.555,
@@ -472,7 +472,7 @@ class TestProductsRoundingIntegration:
         client: TestClient,
     ):
         payload = {
-            "sellerId": "seller-1",
+            "seller_id": "seller-1",
             "title": "Prod price entero",
             "description": "Desc",
             "price": 7,
@@ -493,7 +493,7 @@ class TestProductsRoundingIntegration:
     def test_products_post_with_malformed_json_returns_400(self, client: TestClient):
         resp = client.post(
             "/products",
-            content='{"sellerId": "seller-1", "title": "x", }',
+            content='{"seller_id": "seller-1", "title": "x", }',
             headers={"Content-Type": "application/json"},
         )
         assert resp.status_code == 400
@@ -506,7 +506,7 @@ class TestProductsNewFieldsIntegration:
         response = client.post(
             "/products",
             json={
-                "sellerId": "seller-1",
+                "seller_id": "seller-1",
                 "title": "Sin categoria",
                 "description": "Desc",
                 "price": 10.0,
@@ -516,14 +516,14 @@ class TestProductsNewFieldsIntegration:
         assert response.status_code == 201
         data = response.json()["data"]
         assert data["category"]["name"] == "Otros"
-        assert data["imageUrl"] is None
+        assert data["image_url"] is None
         assert data["stock"] == 5
 
     def test_create_product_with_image_url_and_stock(self, client: TestClient):
         response = client.post(
             "/products",
             json={
-                "sellerId": "seller-1",
+                "seller_id": "seller-1",
                 "title": "Con imagen y stock",
                 "description": "Desc",
                 "price": 99.0,
@@ -533,14 +533,14 @@ class TestProductsNewFieldsIntegration:
         )
         assert response.status_code == 201
         data = response.json()["data"]
-        assert data["imageUrl"] == "https://example.com/img.jpg"
+        assert data["image_url"] == "https://example.com/img.jpg"
         assert data["stock"] == 10
 
     def test_create_product_with_invalid_category_returns_400(self, client: TestClient):
         response = client.post(
             "/products",
             json={
-                "sellerId": "seller-1",
+                "seller_id": "seller-1",
                 "title": "Cat invalida",
                 "description": "Desc",
                 "price": 10.0,
@@ -554,7 +554,7 @@ class TestProductsNewFieldsIntegration:
         create_response = client.post(
             "/products",
             json={
-                "sellerId": "seller-1",
+                "seller_id": "seller-1",
                 "title": "Con imagen",
                 "description": "Desc",
                 "price": 10.0,
@@ -570,7 +570,7 @@ class TestProductsNewFieldsIntegration:
         )
         assert update_response.status_code == 200
         assert (
-            update_response.json()["data"]["imageUrl"] == "https://example.com/img.jpg"
+            update_response.json()["data"]["image_url"] == "https://example.com/img.jpg"
         )
 
 
@@ -582,7 +582,7 @@ class TestProductsFilteringIntegration:
         p1 = client.post(
             "/products",
             json={
-                "sellerId": "seller-1",
+                "seller_id": "seller-1",
                 "title": "Monitor 4K",
                 "description": "Monitor de alta resolucion",
                 "price": 450.0,
@@ -594,7 +594,7 @@ class TestProductsFilteringIntegration:
         p2 = client.post(
             "/products",
             json={
-                "sellerId": "seller-1",
+                "seller_id": "seller-1",
                 "title": "Teclado mecanico",
                 "description": "Teclado gaming",
                 "price": 80.0,
@@ -606,7 +606,7 @@ class TestProductsFilteringIntegration:
         p3 = client.post(
             "/products",
             json={
-                "sellerId": "seller-2",
+                "seller_id": "seller-2",
                 "title": "Cargador generico",
                 "description": "Cargador USB",
                 "price": 12.99,
@@ -742,7 +742,7 @@ class TestProductsFilteringIntegration:
         client.post(
             "/products",
             json={
-                "sellerId": "seller-1",
+                "seller_id": "seller-1",
                 "title": "Teclado mecánico",
                 "description": "Con switches azules",
                 "price": 80.0,
@@ -766,7 +766,7 @@ class TestProductsFilteringIntegration:
         resp = client.post(
             "/products",
             json={
-                "sellerId": "seller-1",
+                "seller_id": "seller-1",
                 "title": "Producto agotado",
                 "description": "Desc",
                 "price": 10.0,
@@ -788,7 +788,7 @@ class TestProductsFilteringIntegration:
         resp = client.post(
             "/products",
             json={
-                "sellerId": "seller-1",
+                "seller_id": "seller-1",
                 "title": "Producto agotado",
                 "description": "Desc",
                 "price": 10.0,
@@ -812,7 +812,7 @@ class TestProductsEnabledIntegration:
         resp = client.post(
             "/products",
             json={
-                "sellerId": "seller-1",
+                "seller_id": "seller-1",
                 "title": title,
                 "description": "Descripcion test",
                 "price": 50.0,
@@ -892,7 +892,7 @@ class TestProductsSellerFilterIntegration:
         resp = client.post(
             "/products",
             json={
-                "sellerId": seller_id,
+                "seller_id": seller_id,
                 "title": title,
                 "description": "Descripcion test",
                 "price": 50.0,
@@ -913,7 +913,7 @@ class TestProductsSellerFilterIntegration:
         data = response.json()["data"]
         assert len(data) == 1
         assert data[0]["id"] == p1["id"]
-        assert data[0]["sellerId"] == "seller-1"
+        assert data[0]["seller_id"] == "seller-1"
 
     def test_filter_by_seller_id_with_no_products_returns_empty(
         self, client: TestClient

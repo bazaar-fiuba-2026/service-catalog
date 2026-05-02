@@ -6,7 +6,7 @@ class TestStockIntegration:
         response = client.post(
             "/products",
             json={
-                "sellerId": "seller-1",
+                "seller_id": "seller-1",
                 "title": "Producto con stock",
                 "description": "Desc",
                 "price": 10.0,
@@ -22,7 +22,7 @@ class TestStockIntegration:
         response = client.get(f"/products/{product['id']}/stock")
         assert response.status_code == 200
         data = response.json()["data"]
-        assert data["productId"] == product["id"]
+        assert data["product_id"] == product["id"]
         assert data["quantity"] == 50
 
     def test_get_stock_after_deletion_returns_404(self, client: TestClient):
@@ -110,7 +110,7 @@ class TestStockIntegration:
         response = client.post(
             "/products",
             json={
-                "sellerId": "seller-1",
+                "seller_id": "seller-1",
                 "title": "Prod stock cero",
                 "description": "Desc",
                 "price": 10.0,
@@ -123,7 +123,7 @@ class TestStockIntegration:
         response = client.post(
             "/products",
             json={
-                "sellerId": "seller-1",
+                "seller_id": "seller-1",
                 "title": "Prod stock negativo",
                 "description": "Desc",
                 "price": 10.0,
