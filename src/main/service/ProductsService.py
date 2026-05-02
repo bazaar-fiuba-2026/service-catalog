@@ -14,6 +14,7 @@ from src.main.errors_middleware.exceptions.BadRequestException import (
 )
 from src.main.errors_middleware.exceptions.NotFoundException import NotFoundError
 from src.main.utils.constants import DEFAULT_CATEGORY_NAME
+from src.main.service.StockService import StockService
 
 
 class ProductsService:
@@ -38,8 +39,8 @@ class ProductsService:
 
     def create_product(self, request: ProductRequest) -> Product:
         logger.info(f"Creating product for seller id={request.sellerId}")
-        if request.stock is not None and request.stock < 0:
-            raise BadRequestException("Stock must be a non-negative integer")
+        if request.stock <= 0:
+            raise BadRequestException("Stock must be a positive integer")
         category_id = self._resolve_category_id(request.category_id)
         product = Product(
             seller_id=request.sellerId,
@@ -50,11 +51,9 @@ class ProductsService:
             category_id=category_id,
         )
         created = self.repository.create(product)
-        if request.stock is not None:
-            from src.main.service.StockService import StockService
 
-            stock = StockService().create_stock(created.id, request.stock)
-            created.stock = stock.quantity
+        stock = StockService().create_stock(created.id, request.stock)
+        created.stock = stock.quantity
         return created
 
     def get_all_products(self) -> list[Product]:
@@ -65,14 +64,18 @@ class ProductsService:
         search: str = None,
         category_id: int = None,
         ids: str = None,
-        limit: int = None,
+        seller_id: str = None,
+        page: int = 1,
+        page_size: int = 20,
         in_stock: bool = False,
-    ) -> list[Product]:
+    ) -> tuple[list[Product], int]:
         return self.repository.get_filtered(
             search=search,
             category_id=category_id,
             ids=ids,
-            limit=limit,
+            seller_id=seller_id,
+            page=page,
+            page_size=page_size,
             in_stock=in_stock,
         )
 
@@ -104,6 +107,14 @@ class ProductsService:
         )
         if product is None:
             logger.warning(f"Product not found for update id={product_id}")
+            raise NotFoundError(f"Product with id {product_id} not found")
+        return product
+
+    def enable_product(self, product_id: int, enabled: bool) -> Product:
+        logger.info(f"Toggling enabled={enabled} for product id={product_id}")
+        product = self.repository.toggle_enabled(product_id, enabled)
+        if product is None:
+            logger.warning(f"Product not found for toggle id={product_id}")
             raise NotFoundError(f"Product with id {product_id} not found")
         return product
 

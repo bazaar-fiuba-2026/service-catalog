@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS products (
     price DOUBLE PRECISION NOT NULL CHECK (price > 0),
     image_url VARCHAR(500),
     category_id INTEGER REFERENCES categories(id),
+    enabled BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 )

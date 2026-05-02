@@ -64,10 +64,11 @@ class TestCategoriesIntegration:
         client.post(
             "/products",
             json={
-                "sellerId": 1,
+                "sellerId": "seller-1",
                 "title": "Producto en categoria",
                 "description": "Desc",
                 "price": 10.0,
+                "stock": 5,
                 "category_id": category_id,
             },
         )

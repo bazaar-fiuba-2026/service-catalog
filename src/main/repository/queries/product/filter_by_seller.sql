@@ -1,0 +1,1 @@
+p.seller_id = %s

@@ -12,6 +12,7 @@
     - [Obtener productos](#obtener-productos)
     - [Obtener producto por ID](#obtener-producto-por-id)
     - [Actualizar producto](#actualizar-producto)
+    - [Habilitar o deshabilitar producto](#habilitar-o-deshabilitar-producto)
     - [Eliminar producto](#eliminar-producto)
   - [Categorías](#categorías)
     - [Listar categorías](#listar-categorías)
@@ -93,7 +94,7 @@ POST /products
 | `price`       | float   | sí        | Precio del producto. Debe ser mayor a 0. Se redondea hacia arriba  |
 | `image_url`   | string  | no        | URL de la imagen del producto                                      |
 | `category_id` | integer | no        | ID de la categoría. Si se omite, se asigna la categoría "Otros"    |
-| `stock`       | integer | no        | Cantidad inicial en stock. Debe ser ≥ 0                            |
+| `stock`       | integer | sí        | Cantidad inicial en stock. Debe ser > 0 (entero positivo)          |
 
 **Response `201 Created`**
 
@@ -111,17 +112,20 @@ POST /products
       "name": "Electrónica"
     },
     "stock": 50,
+    "enabled": true,
     "createdAt": "2024-01-01T00:00:00",
     "updatedAt": "2024-01-01T00:00:00"
   }
 }
 ```
 
+> El campo `enabled` se establece en `true` automáticamente al crear un producto.
+
 **Errores**
 
 | Status | Descripción                                                                          |
 |--------|--------------------------------------------------------------------------------------|
-| `400`  | `price` ≤ 0, `title` vacío, `description` vacía, `sellerId` vacío, `stock` negativo  |
+| `400`  | `price` ≤ 0, `title` vacío, `description` vacía, `sellerId` vacío, `stock` ≤ 0       |
 | `400`  | `category_id` no existe                                                              |
 
 ---
@@ -136,15 +140,17 @@ Soporta filtros opcionales mediante query params. Si no se pasan filtros, devuel
 
 **Query params**
 
-| Param         | Tipo    | Descripción                                                                                     |
-|---------------|---------|-------------------------------------------------------------------------------------------------|
-| `search`      | string  | Búsqueda por palabra clave en título o descripción (case-insensitive, búsqueda parcial)         |
-| `category_id` | integer | Filtra por categoría                                                                            |
-| `in_stock`    | boolean | Si es `true`, devuelve solo productos con stock registrado y cantidad > 0                       |
-| `limit`       | integer | Máximo de productos a devolver                                                                  |
-| `ids`         | string  | Lista de IDs separados por coma (ej: `1,2,3`). Ignora los demás filtros salvo `limit`          |
+| Param         | Tipo    | Default | Descripción                                                                                     |
+|---------------|---------|---------|-------------------------------------------------------------------------------------------------|
+| `search`      | string  | —       | Búsqueda por palabra clave en título o descripción (case-insensitive, búsqueda parcial)         |
+| `category_id` | integer | —       | Filtra por categoría                                                                            |
+| `seller_id`   | string  | —       | Filtra por vendedor                                                                             |
+| `in_stock`    | boolean | `true`  | Si es `true`, devuelve solo productos con stock > 0. Por defecto excluye agotados               |
+| `page`        | integer | `1`     | Número de página (≥ 1)                                                                          |
+| `page_size`   | integer | `20`    | Productos por página (1–100)                                                                    |
+| `ids`         | string  | —       | Lista de IDs separados por coma (ej: `1,2,3`). Ignora los demás filtros salvo paginación       |
 
-> **Nota:** Los parámetros `search`, `category_id` e `in_stock` se combinan con `AND`. El parámetro `ids` tiene prioridad y anula `search`, `category_id` e `in_stock`.
+> **Nota:** Los productos deshabilitados (`enabled: false`) nunca aparecen en el catálogo, independientemente de los filtros aplicados. Los parámetros `search`, `category_id`, `seller_id` e `in_stock` se combinan con `AND`. El parámetro `ids` tiene prioridad y anula `search`, `category_id`, `seller_id` e `in_stock`.
 
 **Response `200 OK`**
 
@@ -163,14 +169,21 @@ Soporta filtros opcionales mediante query params. Si no se pasan filtros, devuel
         "name": "Electrónica"
       },
       "stock": 50,
+      "enabled": true,
       "createdAt": "2024-01-01T00:00:00",
       "updatedAt": "2024-01-01T00:00:00"
     }
-  ]
+  ],
+  "pagination": {
+    "page": 1,
+    "page_size": 20,
+    "total": 87,
+    "total_pages": 5
+  }
 }
 ```
 
-Retorna `{ "data": [] }` si no hay productos que coincidan.
+Si no hay productos que coincidan, `data` es `[]` y `pagination.total` es `0`.
 
 ---
 
@@ -202,11 +215,14 @@ GET /products/{id}
       "name": "Electrónica"
     },
     "stock": 50,
+    "enabled": true,
     "createdAt": "2024-01-01T00:00:00",
     "updatedAt": "2024-01-01T00:00:00"
   }
 }
 ```
+
+> Este endpoint devuelve el producto aunque esté deshabilitado (`enabled: false`) o sin stock (`stock: 0`). Es responsabilidad del frontend interpretar estos campos y mostrar el mensaje correspondiente al usuario.
 
 **Errores**
 
@@ -264,6 +280,7 @@ PUT /products/{id}
       "name": "Electrónica"
     },
     "stock": 50,
+    "enabled": true,
     "createdAt": "2024-01-01T00:00:00",
     "updatedAt": "2024-01-02T00:00:00"
   }
@@ -277,6 +294,65 @@ PUT /products/{id}
 | `400`  | `price` ≤ 0, `title` vacío, `description` vacía               |
 | `400`  | `category_id` no existe                                        |
 | `404`  | No existe un producto con ese ID                               |
+
+---
+
+#### Habilitar o deshabilitar producto
+
+```
+PATCH /products/{id}/enabled
+```
+
+Permite habilitar o deshabilitar un producto. Los productos deshabilitados no aparecen en el catálogo (`GET /products`) pero siguen siendo accesibles por ID.
+
+**Path params**
+
+| Param | Tipo    | Descripción     |
+|-------|---------|-----------------|
+| `id`  | integer | ID del producto |
+
+**Request body**
+
+```json
+{
+  "enabled": false
+}
+```
+
+| Campo     | Tipo    | Requerido | Descripción                                  |
+|-----------|---------|-----------|----------------------------------------------|
+| `enabled` | boolean | sí        | `true` para habilitar, `false` para deshabilitar |
+
+**Response `200 OK`**
+
+Devuelve el producto actualizado con el nuevo valor de `enabled`.
+
+```json
+{
+  "data": {
+    "id": 1,
+    "sellerId": "seller-abc",
+    "title": "iPhone 15",
+    "description": "Smartphone Apple último modelo",
+    "price": 999.00,
+    "imageUrl": "https://example.com/iphone15.jpg",
+    "category": {
+      "id": 2,
+      "name": "Electrónica"
+    },
+    "stock": 50,
+    "enabled": false,
+    "createdAt": "2024-01-01T00:00:00",
+    "updatedAt": "2024-01-02T00:00:00"
+  }
+}
+```
+
+**Errores**
+
+| Status | Descripción                          |
+|--------|--------------------------------------|
+| `404`  | No existe un producto con ese ID     |
 
 ---
 
@@ -587,9 +663,21 @@ Se mantiene una separación explícita de los DTOs de cada capa, diferenciando l
 
 El filtrado de productos (`GET /products`) construye la query SQL dinámicamente: una query base se carga desde un archivo `.sql`, y los fragmentos de condición (`WHERE`, `AND`) se cargan desde archivos `.sql` individuales. Python solo maneja la estructura (la palabra `WHERE`, el `AND` de unión, el `LIMIT`), manteniendo toda la lógica SQL en archivos.
 
+### Stock obligatorio
+
+El campo `stock` es requerido al crear un producto y debe ser > 0. Un producto puede quedar con stock 0 posteriormente (vendido/agotado) mediante el endpoint de ajuste de stock, pero no puede crearse ya agotado. El catálogo (`GET /products`) excluye productos agotados por defecto (`in_stock=true`); pasando `in_stock=false` se incluyen todos.
+
+### Paginación
+
+`GET /products` devuelve los resultados paginados. Cada request ejecuta dos queries con las mismas condiciones `WHERE`: una de datos (con `LIMIT` y `OFFSET`) y una de conteo (`SELECT COUNT(*)`). La respuesta incluye el objeto `pagination` con `page`, `page_size`, `total` y `total_pages`.
+
 ### Categorías y stock
 
 Las categorías y el stock se gestionan en tablas separadas (`categories`, `product_stock`). La categoría "Otros" se inserta automáticamente al inicializar la base de datos y no puede eliminarse. Los productos sin categoría explícita se asignan a "Otros".
+
+### Habilitación de productos
+
+Los productos tienen un campo `enabled` (booleano, `true` por defecto). Un producto deshabilitado no aparece en ningún resultado del catálogo (`GET /products`), independientemente de los filtros aplicados. Sin embargo, `GET /products/{id}` sigue devolviendo el producto con `enabled: false` para que el frontend pueda mostrar el mensaje correspondiente ("producto no disponible"). La habilitación y deshabilitación se gestiona mediante `PATCH /products/{id}/enabled`.
 
 ### Git
 

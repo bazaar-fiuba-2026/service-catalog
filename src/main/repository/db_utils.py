@@ -41,6 +41,9 @@ def init_database():
     try:
         cur = conn.cursor()
 
+        logger.info("Enabling unaccent extension")
+        cur.execute("CREATE EXTENSION IF NOT EXISTS unaccent")
+
         logger.info("Creating categories table")
         cur.execute(
             load_query(QUERY_CREATE_TABLE_CATEGORIES, CATEGORY_QUERIES_SUBDIRECTORY)
@@ -69,6 +72,11 @@ def init_database():
             (DEFAULT_CATEGORY_NAME,),
         )
         cur.execute("ALTER TABLE products ALTER COLUMN category_id SET NOT NULL")
+
+        logger.info("Migrating products columns (enabled)")
+        cur.execute(
+            "ALTER TABLE products ADD COLUMN IF NOT EXISTS enabled BOOLEAN NOT NULL DEFAULT TRUE"
+        )
 
         logger.info("Creating product_stock table")
         cur.execute(load_query(QUERY_CREATE_TABLE_STOCK, STOCK_QUERIES_SUBDIRECTORY))

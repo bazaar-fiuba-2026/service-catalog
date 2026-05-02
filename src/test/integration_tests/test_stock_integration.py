@@ -6,24 +6,11 @@ class TestStockIntegration:
         response = client.post(
             "/products",
             json={
-                "sellerId": 1,
+                "sellerId": "seller-1",
                 "title": "Producto con stock",
                 "description": "Desc",
                 "price": 10.0,
                 "stock": stock,
-            },
-        )
-        assert response.status_code == 201
-        return response.json()["data"]
-
-    def _create_product_without_stock(self, client: TestClient) -> dict:
-        response = client.post(
-            "/products",
-            json={
-                "sellerId": 1,
-                "title": "Producto sin stock",
-                "description": "Desc",
-                "price": 10.0,
             },
         )
         assert response.status_code == 201
@@ -38,8 +25,10 @@ class TestStockIntegration:
         assert data["productId"] == product["id"]
         assert data["quantity"] == 50
 
-    def test_get_stock_for_product_without_stock_returns_404(self, client: TestClient):
-        product = self._create_product_without_stock(client)
+    def test_get_stock_after_deletion_returns_404(self, client: TestClient):
+        product = self._create_product_with_stock(client, stock=50)
+
+        client.delete(f"/products/{product['id']}/stock")
 
         response = client.get(f"/products/{product['id']}/stock")
         assert response.status_code == 404
@@ -63,6 +52,16 @@ class TestStockIntegration:
         )
         assert response.status_code == 200
         assert response.json()["data"]["quantity"] == 45
+
+    def test_decrease_stock_to_zero_ok(self, client: TestClient):
+        product = self._create_product_with_stock(client, stock=5)
+
+        response = client.patch(
+            f"/products/{product['id']}/stock",
+            json={"operation": "decrease", "amount": 5},
+        )
+        assert response.status_code == 200
+        assert response.json()["data"]["quantity"] == 0
 
     def test_decrease_stock_more_than_available_returns_400(self, client: TestClient):
         product = self._create_product_with_stock(client, stock=50)
@@ -107,18 +106,24 @@ class TestStockIntegration:
         response = client.delete(f"/products/{product['id']}/stock")
         assert response.status_code == 404
 
-    def test_create_product_with_stock_zero_ok(self, client: TestClient):
-        product = self._create_product_with_stock(client, stock=0)
-
-        response = client.get(f"/products/{product['id']}/stock")
-        assert response.status_code == 200
-        assert response.json()["data"]["quantity"] == 0
+    def test_create_product_with_stock_zero_returns_400(self, client: TestClient):
+        response = client.post(
+            "/products",
+            json={
+                "sellerId": "seller-1",
+                "title": "Prod stock cero",
+                "description": "Desc",
+                "price": 10.0,
+                "stock": 0,
+            },
+        )
+        assert response.status_code == 400
 
     def test_create_product_with_negative_stock_returns_400(self, client: TestClient):
         response = client.post(
             "/products",
             json={
-                "sellerId": 1,
+                "sellerId": "seller-1",
                 "title": "Prod stock negativo",
                 "description": "Desc",
                 "price": 10.0,

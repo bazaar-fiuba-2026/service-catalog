@@ -4,6 +4,7 @@ from src.main.utils.constants import (
     COL_CATEGORY_NAME,
     COL_CREATED_AT,
     COL_DESCRIPTION,
+    COL_ENABLED,
     COL_ID,
     COL_IMAGE_URL,
     COL_PRICE,
@@ -14,8 +15,11 @@ from src.main.utils.constants import (
     PRODUCT_QUERIES_SUBDIRECTORY,
     QUERY_CREATE_PRODUCT,
     QUERY_DELETE_PRODUCT,
+    QUERY_FILTER_BY_ENABLED,
+    QUERY_FILTER_BY_SELLER,
     QUERY_GET_ALL_PRODUCTS,
     QUERY_GET_PRODUCT_BY_ID,
+    QUERY_COUNT_PRODUCTS_FILTERED_BASE,
     QUERY_GET_PRODUCTS_FILTERED_BASE,
     QUERY_FILTER_BY_IDS,
     QUERY_FILTER_BY_SEARCH,
@@ -23,6 +27,8 @@ from src.main.utils.constants import (
     QUERY_FILTER_IN_STOCK,
     QUERY_ORDER_BY_RECENT,
     QUERY_LIMIT_RESULTS,
+    QUERY_OFFSET_RESULTS,
+    QUERY_TOGGLE_PRODUCT_ENABLED,
     QUERY_UPDATE_PRODUCT,
 )
 from src.main.service.model.Product import Product
@@ -43,6 +49,7 @@ class ProductRepository:
             category_id=row.get(COL_CATEGORY_ID),
             category_name=row.get(COL_CATEGORY_NAME),
             stock=row.get(COL_QUANTITY),
+            enabled=row.get(COL_ENABLED, True),
             created_at=row[COL_CREATED_AT],
             updated_at=row[COL_UPDATED_AT],
         )
@@ -78,17 +85,26 @@ class ProductRepository:
         search: str = None,
         category_id: int = None,
         ids: str = None,
-        limit: int = None,
+        seller_id: str = None,
+        page: int = 1,
+        page_size: int = 20,
         in_stock: bool = False,
-    ) -> list[Product]:
+    ) -> tuple[list[Product], int]:
         def fragment(name):
             return load_query(name, PRODUCT_QUERIES_SUBDIRECTORY).strip()
 
-        base = load_query(
+        data_base = load_query(
             QUERY_GET_PRODUCTS_FILTERED_BASE, PRODUCT_QUERIES_SUBDIRECTORY
         )
-        conditions = []
+        count_base = load_query(
+            QUERY_COUNT_PRODUCTS_FILTERED_BASE, PRODUCT_QUERIES_SUBDIRECTORY
+        )
+        conditions = [fragment(QUERY_FILTER_BY_ENABLED)]
         params = []
+
+        if seller_id is not None:
+            conditions.append(fragment(QUERY_FILTER_BY_SELLER))
+            params.append(seller_id)
 
         if ids is not None:
             id_list = [int(i.strip()) for i in ids.split(",") if i.strip()]
@@ -105,19 +121,33 @@ class ProductRepository:
             if in_stock:
                 conditions.append(fragment(QUERY_FILTER_IN_STOCK))
 
+        where_clause = ""
         if conditions:
-            base += " WHERE " + " AND ".join(conditions)
+            where_clause = " WHERE " + " AND ".join(conditions)
 
-        base += " " + fragment(QUERY_ORDER_BY_RECENT)
-
-        if limit is not None:
-            base += " " + fragment(QUERY_LIMIT_RESULTS)
-            params.append(limit)
+        count_query = count_base + where_clause
+        offset = (page - 1) * page_size
+        data_query = (
+            data_base
+            + where_clause
+            + " "
+            + fragment(QUERY_ORDER_BY_RECENT)
+            + " "
+            + fragment(QUERY_LIMIT_RESULTS)
+            + " "
+            + fragment(QUERY_OFFSET_RESULTS)
+        )
+        data_params = params + [page_size, offset]
 
         with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(count_query, params)
+                total = cur.fetchone()[0]
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute(base, params)
-                return [self._row_to_product(row) for row in cur.fetchall()]
+                cur.execute(data_query, data_params)
+                products = [self._row_to_product(row) for row in cur.fetchall()]
+
+        return products, total
 
     def get_by_id(self, product_id: int) -> Product | None:
         query = load_query(QUERY_GET_PRODUCT_BY_ID, PRODUCT_QUERIES_SUBDIRECTORY)
@@ -143,6 +173,26 @@ class ProductRepository:
                     update_query,
                     (title, description, price, image_url, category_id, product_id),
                 )
+                if cur.rowcount == 0:
+                    conn.commit()
+                    return None
+                conn.commit()
+
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                select_query = load_query(
+                    QUERY_GET_PRODUCT_BY_ID, PRODUCT_QUERIES_SUBDIRECTORY
+                )
+                cur.execute(select_query, (product_id,))
+                row = cur.fetchone()
+                return self._row_to_product(row) if row else None
+
+    def toggle_enabled(self, product_id: int, enabled: bool) -> Product | None:
+        toggle_query = load_query(
+            QUERY_TOGGLE_PRODUCT_ENABLED, PRODUCT_QUERIES_SUBDIRECTORY
+        )
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(toggle_query, (enabled, product_id))
                 if cur.rowcount == 0:
                     conn.commit()
                     return None

@@ -17,6 +17,7 @@ class TestProductsIntegration:
             "title": "Producto lifecycle",
             "description": "Descripcion lifecycle",
             "price": 100.0,
+            "stock": 5,
         }
 
         # Agrego producto al inventario
@@ -76,6 +77,7 @@ class TestProductsIntegration:
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
+            "stock": 5,
         }
         post_response = client.post("/products", json=prod)
         assert post_response.status_code == 201
@@ -98,12 +100,14 @@ class TestProductsIntegration:
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
+            "stock": 5,
         }
         prod2 = {
             "sellerId": "seller-2",
             "title": "Producto 2",
             "description": "Descripcion 2",
             "price": 200.0,
+            "stock": 3,
         }
 
         first_response = client.post("/products", json=prod1)
@@ -138,6 +142,7 @@ class TestProductsIntegration:
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
+            "stock": 5,
         }
         post_response = client.post("/products", json=prod)
         product_id = post_response.json()["data"]["id"]
@@ -158,6 +163,29 @@ class TestProductsIntegration:
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 0,
+            "stock": 5,
+        }
+        response = client.post("/products", json=prod)
+        assert response.status_code == 400
+
+    def test_create_product_with_zero_stock_returns_400(self, client: TestClient):
+        prod = {
+            "sellerId": "seller-1",
+            "title": "Producto 1",
+            "description": "Descripcion 1",
+            "price": 10.0,
+            "stock": 0,
+        }
+        response = client.post("/products", json=prod)
+        assert response.status_code == 400
+
+    def test_create_product_with_negative_stock_returns_400(self, client: TestClient):
+        prod = {
+            "sellerId": "seller-1",
+            "title": "Producto 1",
+            "description": "Descripcion 1",
+            "price": 10.0,
+            "stock": -1,
         }
         response = client.post("/products", json=prod)
         assert response.status_code == 400
@@ -168,6 +196,7 @@ class TestProductsIntegration:
             "title": "",
             "description": "Descripcion 1",
             "price": 100.0,
+            "stock": 5,
         }
         response = client.post("/products", json=prod)
         assert response.status_code == 400
@@ -180,6 +209,7 @@ class TestProductsIntegration:
             "title": "Producto 1",
             "description": "",
             "price": 100.0,
+            "stock": 5,
         }
         response = client.post("/products", json=prod)
         assert response.status_code == 400
@@ -190,6 +220,7 @@ class TestProductsIntegration:
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
+            "stock": 5,
         }
         response = client.post("/products", json=prod)
         assert response.status_code == 400
@@ -210,12 +241,14 @@ class TestProductsIntegration:
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
+            "stock": 5,
         }
         prod2 = {
             "sellerId": "seller-2",
             "title": "Producto 2",
             "description": "Descripcion 2",
             "price": 200.0,
+            "stock": 3,
         }
 
         first_response = client.post("/products", json=prod1)
@@ -262,6 +295,7 @@ class TestProductsIntegration:
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
+            "stock": 5,
         }
         post_response = client.post("/products", json=post_payload)
         product_id = post_response.json()["data"]["id"]
@@ -280,6 +314,7 @@ class TestProductsIntegration:
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
+            "stock": 5,
         }
         post_response = client.post("/products", json=post_payload)
         product_id = post_response.json()["data"]["id"]
@@ -300,6 +335,7 @@ class TestProductsIntegration:
             "title": "Producto 1",
             "description": "Descripcion 1",
             "price": 100.0,
+            "stock": 5,
         }
         post_response = client.post("/products", json=post_payload)
         product_id = post_response.json()["data"]["id"]
@@ -332,6 +368,7 @@ class TestProductsIntegration:
             "title": "Prod con seller bool",
             "description": "Desc",
             "price": 10.0,
+            "stock": 5,
         }
         resp = client.post("/products", json=payload)
         assert resp.status_code == 400
@@ -345,6 +382,7 @@ class TestProductsIntegration:
             "title": "Prod con price bool",
             "description": "Desc",
             "price": True,
+            "stock": 5,
         }
         resp = client.post("/products", json=payload)
         assert resp.status_code == 400
@@ -353,18 +391,17 @@ class TestProductsIntegration:
         self,
         client: TestClient,
     ):
-        # Creo un producto válido primero
         create_payload = {
             "sellerId": "seller-1",
             "title": "Prod a actualizar",
             "description": "Desc",
             "price": 25.0,
+            "stock": 5,
         }
         create_resp = client.post("/products", json=create_payload)
         assert create_resp.status_code == 201
         product_id = create_resp.json()["data"]["id"]
 
-        # Intento actualizar con price booleano
         update_payload = {
             "title": "Prod actualizado",
             "description": "Desc act",
@@ -382,6 +419,7 @@ class TestProductsIntegration:
             "title": "Prod con price entero",
             "description": "Desc",
             "price": 9,
+            "stock": 5,
         }
         resp = client.post("/products", json=payload)
         assert resp.status_code == 201
@@ -396,6 +434,7 @@ class TestProductsIntegration:
             "title": "Prod a actualizar",
             "description": "Desc",
             "price": 25.0,
+            "stock": 5,
         }
         create_resp = client.post("/products", json=create_payload)
         assert create_resp.status_code == 201
@@ -420,7 +459,8 @@ class TestProductsRoundingIntegration:
             "sellerId": "seller-1",
             "title": "Prod rounding",
             "description": "Desc",
-            "price": 5.555,  # debe ir a 5.56
+            "price": 5.555,
+            "stock": 5,
         }
         resp = client.post("/products", json=payload)
         assert resp.status_code == 201
@@ -435,7 +475,8 @@ class TestProductsRoundingIntegration:
             "sellerId": "seller-1",
             "title": "Prod price entero",
             "description": "Desc",
-            "price": 7,  # entero, debe guardarse como 7.0
+            "price": 7,
+            "stock": 5,
         }
         resp = client.post("/products", json=payload)
         assert resp.status_code == 201
@@ -469,13 +510,14 @@ class TestProductsNewFieldsIntegration:
                 "title": "Sin categoria",
                 "description": "Desc",
                 "price": 10.0,
+                "stock": 5,
             },
         )
         assert response.status_code == 201
         data = response.json()["data"]
         assert data["category"]["name"] == "Otros"
         assert data["imageUrl"] is None
-        assert data["stock"] is None
+        assert data["stock"] == 5
 
     def test_create_product_with_image_url_and_stock(self, client: TestClient):
         response = client.post(
@@ -502,6 +544,7 @@ class TestProductsNewFieldsIntegration:
                 "title": "Cat invalida",
                 "description": "Desc",
                 "price": 10.0,
+                "stock": 5,
                 "category_id": 99999,
             },
         )
@@ -515,6 +558,7 @@ class TestProductsNewFieldsIntegration:
                 "title": "Con imagen",
                 "description": "Desc",
                 "price": 10.0,
+                "stock": 5,
                 "image_url": "https://example.com/img.jpg",
             },
         )
@@ -555,6 +599,7 @@ class TestProductsFilteringIntegration:
                 "description": "Teclado gaming",
                 "price": 80.0,
                 "category_id": category_id,
+                "stock": 5,
             },
         ).json()["data"]
 
@@ -565,7 +610,7 @@ class TestProductsFilteringIntegration:
                 "title": "Cargador generico",
                 "description": "Cargador USB",
                 "price": 12.99,
-                "stock": 0,
+                "stock": 3,
             },
         ).json()["data"]
 
@@ -608,7 +653,17 @@ class TestProductsFilteringIntegration:
         assert "Teclado mecanico" in titles
 
     def test_filter_in_stock(self, client: TestClient):
-        self._setup_products(client)
+        setup = self._setup_products(client)
+
+        # Sell out p2 and p3
+        client.patch(
+            f"/products/{setup['p2']['id']}/stock",
+            json={"operation": "decrease", "amount": 5},
+        )
+        client.patch(
+            f"/products/{setup['p3']['id']}/stock",
+            json={"operation": "decrease", "amount": 3},
+        )
 
         response = client.get("/products?in_stock=true")
         assert response.status_code == 200
@@ -616,12 +671,25 @@ class TestProductsFilteringIntegration:
         assert len(data) == 1
         assert data[0]["title"] == "Monitor 4K"
 
-    def test_limit_results(self, client: TestClient):
-        self._setup_products(client)
+    def test_pagination(self, client: TestClient):
+        self._setup_products(client)  # creates 3 products
 
-        response = client.get("/products?limit=2")
+        response = client.get("/products?page=1&page_size=2")
         assert response.status_code == 200
-        assert len(response.json()["data"]) == 2
+        body = response.json()
+        assert len(body["data"]) == 2
+        assert body["pagination"]["page"] == 1
+        assert body["pagination"]["page_size"] == 2
+        assert body["pagination"]["total"] == 3
+        assert body["pagination"]["total_pages"] == 2
+
+        response2 = client.get("/products?page=2&page_size=2")
+        assert response2.status_code == 200
+        body2 = response2.json()
+        assert len(body2["data"]) == 1
+        assert body2["pagination"]["page"] == 2
+        assert body2["pagination"]["total"] == 3
+        assert body2["pagination"]["total_pages"] == 2
 
     def test_fetch_by_ids(self, client: TestClient):
         setup = self._setup_products(client)
@@ -649,6 +717,12 @@ class TestProductsFilteringIntegration:
     def test_category_and_in_stock_combined(self, client: TestClient):
         setup = self._setup_products(client)
 
+        # Sell out p2 (Teclado mecanico, also in Electronica)
+        client.patch(
+            f"/products/{setup['p2']['id']}/stock",
+            json={"operation": "decrease", "amount": 5},
+        )
+
         response = client.get(
             f"/products?category_id={setup['category_id']}&in_stock=true"
         )
@@ -663,3 +737,211 @@ class TestProductsFilteringIntegration:
         response = client.get("/products?search=xyznonexistent")
         assert response.status_code == 200
         assert response.json()["data"] == []
+
+    def test_search_is_accent_insensitive(self, client: TestClient):
+        client.post(
+            "/products",
+            json={
+                "sellerId": "seller-1",
+                "title": "Teclado mecánico",
+                "description": "Con switches azules",
+                "price": 80.0,
+                "stock": 5,
+            },
+        )
+
+        # Search without accent matches title with accent
+        response = client.get("/products?search=mecanico")
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 1
+        assert data[0]["title"] == "Teclado mecánico"
+
+        # Search with accent also matches
+        response_accented = client.get("/products?search=mecánico")
+        assert response_accented.status_code == 200
+        assert len(response_accented.json()["data"]) == 1
+
+    def test_catalog_excludes_sold_out_products_by_default(self, client: TestClient):
+        resp = client.post(
+            "/products",
+            json={
+                "sellerId": "seller-1",
+                "title": "Producto agotado",
+                "description": "Desc",
+                "price": 10.0,
+                "stock": 1,
+            },
+        )
+        product_id = resp.json()["data"]["id"]
+
+        client.patch(
+            f"/products/{product_id}/stock",
+            json={"operation": "decrease", "amount": 1},
+        )
+
+        response = client.get("/products")
+        assert response.status_code == 200
+        assert response.json()["data"] == []
+
+    def test_catalog_includes_sold_out_when_in_stock_false(self, client: TestClient):
+        resp = client.post(
+            "/products",
+            json={
+                "sellerId": "seller-1",
+                "title": "Producto agotado",
+                "description": "Desc",
+                "price": 10.0,
+                "stock": 1,
+            },
+        )
+        product_id = resp.json()["data"]["id"]
+
+        client.patch(
+            f"/products/{product_id}/stock",
+            json={"operation": "decrease", "amount": 1},
+        )
+
+        response = client.get("/products?in_stock=false")
+        assert response.status_code == 200
+        assert len(response.json()["data"]) == 1
+
+
+class TestProductsEnabledIntegration:
+    def _create_product(self, client: TestClient, title: str = "Producto test") -> dict:
+        resp = client.post(
+            "/products",
+            json={
+                "sellerId": "seller-1",
+                "title": title,
+                "description": "Descripcion test",
+                "price": 50.0,
+                "stock": 5,
+            },
+        )
+        assert resp.status_code == 201
+        return resp.json()["data"]
+
+    def test_create_product_has_enabled_true_by_default(self, client: TestClient):
+        product = self._create_product(client)
+        assert product["enabled"] is True
+
+    def test_disable_product_returns_200_with_enabled_false(self, client: TestClient):
+        product = self._create_product(client)
+
+        response = client.patch(
+            f"/products/{product['id']}/enabled", json={"enabled": False}
+        )
+        assert response.status_code == 200
+        assert response.json()["data"]["enabled"] is False
+
+    def test_reenable_product_returns_200_with_enabled_true(self, client: TestClient):
+        product = self._create_product(client)
+        client.patch(f"/products/{product['id']}/enabled", json={"enabled": False})
+
+        response = client.patch(
+            f"/products/{product['id']}/enabled", json={"enabled": True}
+        )
+        assert response.status_code == 200
+        assert response.json()["data"]["enabled"] is True
+
+    def test_disabled_product_excluded_from_catalog(self, client: TestClient):
+        product = self._create_product(client)
+        client.patch(f"/products/{product['id']}/enabled", json={"enabled": False})
+
+        response = client.get("/products")
+        assert response.status_code == 200
+        assert response.json()["data"] == []
+
+    def test_disabled_product_still_accessible_by_id(self, client: TestClient):
+        product = self._create_product(client)
+        client.patch(f"/products/{product['id']}/enabled", json={"enabled": False})
+
+        response = client.get(f"/products/{product['id']}")
+        assert response.status_code == 200
+        assert response.json()["data"]["enabled"] is False
+
+    def test_only_disabled_product_excluded_from_catalog(self, client: TestClient):
+        p1 = self._create_product(client, title="Producto habilitado")
+        p2 = self._create_product(client, title="Producto deshabilitado")
+        client.patch(f"/products/{p2['id']}/enabled", json={"enabled": False})
+
+        response = client.get("/products")
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 1
+        assert data[0]["id"] == p1["id"]
+
+    def test_disabled_product_excluded_from_search(self, client: TestClient):
+        product = self._create_product(client, title="Producto buscable")
+        client.patch(f"/products/{product['id']}/enabled", json={"enabled": False})
+
+        response = client.get("/products?search=buscable")
+        assert response.status_code == 200
+        assert response.json()["data"] == []
+
+    def test_toggle_enabled_on_nonexistent_product_returns_404(
+        self, client: TestClient
+    ):
+        response = client.patch("/products/99999/enabled", json={"enabled": False})
+        assert response.status_code == 404
+
+
+class TestProductsSellerFilterIntegration:
+    def _create_product(self, client: TestClient, seller_id: str, title: str) -> dict:
+        resp = client.post(
+            "/products",
+            json={
+                "sellerId": seller_id,
+                "title": title,
+                "description": "Descripcion test",
+                "price": 50.0,
+                "stock": 5,
+            },
+        )
+        assert resp.status_code == 201
+        return resp.json()["data"]
+
+    def test_filter_by_seller_id_returns_only_that_sellers_products(
+        self, client: TestClient
+    ):
+        p1 = self._create_product(client, "seller-1", "Producto seller 1")
+        self._create_product(client, "seller-2", "Producto seller 2")
+
+        response = client.get("/products?seller_id=seller-1")
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 1
+        assert data[0]["id"] == p1["id"]
+        assert data[0]["sellerId"] == "seller-1"
+
+    def test_filter_by_seller_id_with_no_products_returns_empty(
+        self, client: TestClient
+    ):
+        self._create_product(client, "seller-1", "Producto seller 1")
+
+        response = client.get("/products?seller_id=seller-999")
+        assert response.status_code == 200
+        assert response.json()["data"] == []
+
+    def test_filter_by_seller_id_combined_with_search(self, client: TestClient):
+        self._create_product(client, "seller-1", "Laptop gamer")
+        self._create_product(client, "seller-1", "Monitor 4K")
+        self._create_product(client, "seller-2", "Laptop barata")
+
+        response = client.get("/products?seller_id=seller-1&search=laptop")
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 1
+        assert data[0]["title"] == "Laptop gamer"
+
+    def test_filter_by_seller_id_excludes_disabled_products(self, client: TestClient):
+        p1 = self._create_product(client, "seller-1", "Producto activo")
+        p2 = self._create_product(client, "seller-1", "Producto deshabilitado")
+        client.patch(f"/products/{p2['id']}/enabled", json={"enabled": False})
+
+        response = client.get("/products?seller_id=seller-1")
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 1
+        assert data[0]["id"] == p1["id"]
