@@ -1,6 +1,9 @@
 from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from src.main.controller.model.product.request.ProductRequest import ProductRequest
+from src.main.controller.model.product.request.ToggleProductEnabledRequest import (
+    ToggleProductEnabledRequest,
+)
 from src.main.controller.model.product.request.UpdateProductRequest import (
     UpdateProductRequest,
 )
@@ -82,4 +85,14 @@ def update_product(
 ):
     validate_update_product(request)
     product = products_service.update_product(id, request)
+    return ProductDataResponse(data=ProductResponse.from_(product))
+
+
+@router.patch("/{id}/enabled", response_model=ProductDataResponse, status_code=200)
+def enable_product(
+    id: int,
+    request: ToggleProductEnabledRequest,
+    products_service: ProductsService = Depends(get_products_service),
+):
+    product = products_service.enable_product(id, request.enabled)
     return ProductDataResponse(data=ProductResponse.from_(product))

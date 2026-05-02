@@ -108,6 +108,14 @@ class ProductsService:
             raise NotFoundError(f"Product with id {product_id} not found")
         return product
 
+    def enable_product(self, product_id: int, enabled: bool) -> Product:
+        logger.info(f"Toggling enabled={enabled} for product id={product_id}")
+        product = self.repository.toggle_enabled(product_id, enabled)
+        if product is None:
+            logger.warning(f"Product not found for toggle id={product_id}")
+            raise NotFoundError(f"Product with id {product_id} not found")
+        return product
+
     def delete_product(self, product_id: int) -> None:
         logger.info(f"Deleting product id={product_id}")
         deleted = self.repository.delete_by_id(product_id)

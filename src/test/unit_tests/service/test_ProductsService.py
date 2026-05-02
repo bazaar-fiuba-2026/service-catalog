@@ -187,3 +187,35 @@ class TestProductsService:
 
         assert f"Product with id {product_id} not found" in str(exc_info.value)
         products_service.repository.delete_by_id.assert_called_once_with(product_id)
+
+    def test_enable_product_ok(self, products_service, sample_product):
+        product_id = 1
+        sample_product.enabled = True
+        products_service.repository.toggle_enabled.return_value = sample_product
+
+        result = products_service.enable_product(product_id, True)
+
+        assert result == sample_product
+        assert result.enabled is True
+        products_service.repository.toggle_enabled.assert_called_once_with(product_id, True)
+
+    def test_disable_product_ok(self, products_service, sample_product):
+        product_id = 1
+        sample_product.enabled = False
+        products_service.repository.toggle_enabled.return_value = sample_product
+
+        result = products_service.enable_product(product_id, False)
+
+        assert result == sample_product
+        assert result.enabled is False
+        products_service.repository.toggle_enabled.assert_called_once_with(product_id, False)
+
+    def test_enable_product_not_found_raises_not_found_error(self, products_service):
+        product_id = 999
+        products_service.repository.toggle_enabled.return_value = None
+
+        with pytest.raises(NotFoundError) as exc_info:
+            products_service.enable_product(product_id, True)
+
+        assert f"Product with id {product_id} not found" in str(exc_info.value)
+        products_service.repository.toggle_enabled.assert_called_once_with(product_id, True)

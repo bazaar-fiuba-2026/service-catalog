@@ -16,6 +16,7 @@ class Product:
         category_id: Optional[int] = None,
         category_name: Optional[str] = None,
         stock: Optional[int] = None,
+        enabled: bool = True,
         created_at: Optional[datetime] = None,
         updated_at: Optional[datetime] = None,
     ):
@@ -28,5 +29,6 @@ class Product:
         self.category_id = category_id
         self.category_name = category_name
         self.stock = stock
+        self.enabled = enabled
         self.created_at = created_at or datetime.utcnow()
         self.updated_at = updated_at or datetime.utcnow()
