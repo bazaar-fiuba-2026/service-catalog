@@ -16,7 +16,7 @@ class ProductRequest(BaseModel):
     price: Union[float, int]
     image_url: Optional[str] = None
     category_id: Optional[int] = None
-    stock: Optional[int] = None
+    stock: int
 
     @field_validator("title", mode="before")
     @classmethod
@@ -49,8 +49,6 @@ class ProductRequest(BaseModel):
     @field_validator("stock", mode="before")
     @classmethod
     def validate_stock(cls, v):
-        if v is None:
-            return v
         if isinstance(v, bool) or not isinstance(v, int):
-            raise BadRequestException("Stock must be a non-negative integer")
+            raise BadRequestException("Stock must be a positive integer")
         return v

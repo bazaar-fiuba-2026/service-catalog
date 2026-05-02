@@ -20,6 +20,7 @@ class ProductResponse(BaseModel):
     imageUrl: Optional[str]
     category: Optional[CategoryInProductResponse]
     stock: Optional[int]
+    enabled: bool
     createdAt: datetime
     updatedAt: datetime
 
@@ -39,6 +40,7 @@ class ProductResponse(BaseModel):
             imageUrl=product.image_url,
             category=category,
             stock=product.stock,
+            enabled=product.enabled,
             createdAt=product.created_at,
             updatedAt=product.updated_at,
         )
