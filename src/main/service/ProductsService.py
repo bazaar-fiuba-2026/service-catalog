@@ -110,9 +110,12 @@ class ProductsService:
             raise NotFoundError(f"Product with id {product_id} not found")
         return product
 
-    def update_image(self, product_id: int, file_bytes: bytes, filename: str, content_type: str) -> Product:
+    def update_image(
+        self, product_id: int, file_bytes: bytes, filename: str, content_type: str
+    ) -> Product:
         logger.info(f"Uploading image for product id={product_id}")
         from src.main.utils.storage_client import upload_image
+
         product = self.repository.get_by_id(product_id)
         if product is None:
             raise NotFoundError(f"Product with id {product_id} not found")
