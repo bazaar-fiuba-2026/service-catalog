@@ -60,9 +60,7 @@ class TestProductsService:
         assert call_args.description == "Test Description"
         assert call_args.price == 99.99
 
-    def test_create_product_with_zero_stock_raises_bad_request(
-        self, products_service
-    ):
+    def test_create_product_with_zero_stock_raises_bad_request(self, products_service):
         from src.main.errors_middleware.exceptions.BadRequestException import (
             BadRequestException,
         )
@@ -197,7 +195,9 @@ class TestProductsService:
 
         assert result == sample_product
         assert result.enabled is True
-        products_service.repository.toggle_enabled.assert_called_once_with(product_id, True)
+        products_service.repository.toggle_enabled.assert_called_once_with(
+            product_id, True
+        )
 
     def test_disable_product_ok(self, products_service, sample_product):
         product_id = 1
@@ -208,7 +208,9 @@ class TestProductsService:
 
         assert result == sample_product
         assert result.enabled is False
-        products_service.repository.toggle_enabled.assert_called_once_with(product_id, False)
+        products_service.repository.toggle_enabled.assert_called_once_with(
+            product_id, False
+        )
 
     def test_enable_product_not_found_raises_not_found_error(self, products_service):
         product_id = 999
@@ -218,4 +220,6 @@ class TestProductsService:
             products_service.enable_product(product_id, True)
 
         assert f"Product with id {product_id} not found" in str(exc_info.value)
-        products_service.repository.toggle_enabled.assert_called_once_with(product_id, True)
+        products_service.repository.toggle_enabled.assert_called_once_with(
+            product_id, True
+        )

@@ -42,7 +42,9 @@ class TestProductRequest:
             ProductRequest(sellerId="seller-1", title="T", description=True, price=10.0)
 
     def test_integer_price_accepted(self):
-        req = ProductRequest(sellerId="seller-1", title="T", description="D", price=9, stock=5)
+        req = ProductRequest(
+            sellerId="seller-1", title="T", description="D", price=9, stock=5
+        )
         assert req.price == 9
 
     def test_float_price_accepted(self):

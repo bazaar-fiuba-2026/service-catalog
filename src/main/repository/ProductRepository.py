@@ -93,8 +93,12 @@ class ProductRepository:
         def fragment(name):
             return load_query(name, PRODUCT_QUERIES_SUBDIRECTORY).strip()
 
-        data_base = load_query(QUERY_GET_PRODUCTS_FILTERED_BASE, PRODUCT_QUERIES_SUBDIRECTORY)
-        count_base = load_query(QUERY_COUNT_PRODUCTS_FILTERED_BASE, PRODUCT_QUERIES_SUBDIRECTORY)
+        data_base = load_query(
+            QUERY_GET_PRODUCTS_FILTERED_BASE, PRODUCT_QUERIES_SUBDIRECTORY
+        )
+        count_base = load_query(
+            QUERY_COUNT_PRODUCTS_FILTERED_BASE, PRODUCT_QUERIES_SUBDIRECTORY
+        )
         conditions = [fragment(QUERY_FILTER_BY_ENABLED)]
         params = []
 
@@ -126,9 +130,12 @@ class ProductRepository:
         data_query = (
             data_base
             + where_clause
-            + " " + fragment(QUERY_ORDER_BY_RECENT)
-            + " " + fragment(QUERY_LIMIT_RESULTS)
-            + " " + fragment(QUERY_OFFSET_RESULTS)
+            + " "
+            + fragment(QUERY_ORDER_BY_RECENT)
+            + " "
+            + fragment(QUERY_LIMIT_RESULTS)
+            + " "
+            + fragment(QUERY_OFFSET_RESULTS)
         )
         data_params = params + [page_size, offset]
 
@@ -180,7 +187,9 @@ class ProductRepository:
                 return self._row_to_product(row) if row else None
 
     def toggle_enabled(self, product_id: int, enabled: bool) -> Product | None:
-        toggle_query = load_query(QUERY_TOGGLE_PRODUCT_ENABLED, PRODUCT_QUERIES_SUBDIRECTORY)
+        toggle_query = load_query(
+            QUERY_TOGGLE_PRODUCT_ENABLED, PRODUCT_QUERIES_SUBDIRECTORY
+        )
         with get_db_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute(toggle_query, (enabled, product_id))
@@ -190,7 +199,9 @@ class ProductRepository:
                 conn.commit()
 
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                select_query = load_query(QUERY_GET_PRODUCT_BY_ID, PRODUCT_QUERIES_SUBDIRECTORY)
+                select_query = load_query(
+                    QUERY_GET_PRODUCT_BY_ID, PRODUCT_QUERIES_SUBDIRECTORY
+                )
                 cur.execute(select_query, (product_id,))
                 row = cur.fetchone()
                 return self._row_to_product(row) if row else None
