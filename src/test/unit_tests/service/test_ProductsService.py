@@ -223,3 +223,27 @@ class TestProductsService:
         products_service.repository.toggle_enabled.assert_called_once_with(
             product_id, True
         )
+
+    def test_get_filtered_products_passes_sort_params_to_repository(self, products_service):
+        """Test que get_filtered_products pasa sort_by y sort_order al repository"""
+        products_service.repository.get_filtered.return_value = ([], 0)
+
+        products_service.get_filtered_products(
+            sort_by="price",
+            sort_order="ASC"
+        )
+
+        products_service.repository.get_filtered.assert_called_once()
+        call_kwargs = products_service.repository.get_filtered.call_args.kwargs
+        assert call_kwargs["sort_by"] == "price"
+        assert call_kwargs["sort_order"] == "ASC"
+
+    def test_get_filtered_products_default_sort_params(self, products_service):
+        """Test que los parámetros de sort tienen valores por defecto"""
+        products_service.repository.get_filtered.return_value = ([], 0)
+
+        products_service.get_filtered_products()
+
+        call_kwargs = products_service.repository.get_filtered.call_args.kwargs
+        assert call_kwargs["sort_by"] == "created_at"
+        assert call_kwargs["sort_order"] == "DESC"

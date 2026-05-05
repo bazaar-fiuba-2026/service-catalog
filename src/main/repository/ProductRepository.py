@@ -25,7 +25,6 @@ from src.main.utils.constants import (
     QUERY_FILTER_BY_SEARCH,
     QUERY_FILTER_BY_CATEGORY,
     QUERY_FILTER_IN_STOCK,
-    QUERY_ORDER_BY_RECENT,
     QUERY_LIMIT_RESULTS,
     QUERY_OFFSET_RESULTS,
     QUERY_TOGGLE_PRODUCT_ENABLED,
@@ -90,6 +89,8 @@ class ProductRepository:
         page: int = 1,
         page_size: int = 20,
         in_stock: bool = False,
+        sort_by: str = "created_at",
+        sort_order: str = "DESC",
     ) -> tuple[list[Product], int]:
         def fragment(name):
             return load_query(name, PRODUCT_QUERIES_SUBDIRECTORY).strip()
@@ -128,11 +129,14 @@ class ProductRepository:
 
         count_query = count_base + where_clause
         offset = (page - 1) * page_size
+
+        order_by_clause = f"ORDER BY p.{sort_by} {sort_order}"
+
         data_query = (
             data_base
             + where_clause
             + " "
-            + fragment(QUERY_ORDER_BY_RECENT)
+            + order_by_clause
             + " "
             + fragment(QUERY_LIMIT_RESULTS)
             + " "

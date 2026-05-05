@@ -10,6 +10,7 @@
   - [Productos](#productos)
     - [Crear producto](#crear-producto)
     - [Obtener productos](#obtener-productos)
+    - [Ordenamiento del catálogo](#ordenamiento-del-catálogo)
     - [Obtener producto por ID](#obtener-producto-por-id)
     - [Actualizar producto](#actualizar-producto)
     - [Habilitar o deshabilitar producto](#habilitar-o-deshabilitar-producto)
@@ -136,19 +137,21 @@ POST /products
 GET /products
 ```
 
-Soporta filtros opcionales mediante query params. Si no se pasan filtros, devuelve todos los productos ordenados por fecha de creación (más recientes primero).
+Soporta filtros opcionales mediante query params. Si no se pasan filtros, devuelve todos los productos ordenados por fecha de creación (más recientes primero). El criterio y la dirección de orden se controlan con `order_by_field` y `order_by_direction` (ver [Ordenamiento del catálogo](#ordenamiento-del-catálogo)).
 
 **Query params**
 
-| Param         | Tipo    | Default | Descripción                                                                                     |
-|---------------|---------|---------|-------------------------------------------------------------------------------------------------|
-| `search`      | string  | —       | Búsqueda por palabra clave en título o descripción (case-insensitive, búsqueda parcial)         |
-| `category_id` | integer | —       | Filtra por categoría                                                                            |
-| `seller_id`   | string  | —       | Filtra por vendedor                                                                             |
-| `in_stock`    | boolean | `true`  | Si es `true`, devuelve solo productos con stock > 0. Por defecto excluye agotados               |
-| `page`        | integer | `1`     | Número de página (≥ 1)                                                                          |
-| `page_size`   | integer | `20`    | Productos por página (1–100)                                                                    |
-| `ids`         | string  | —       | Lista de IDs separados por coma (ej: `1,2,3`). Ignora los demás filtros salvo paginación       |
+| Param                 | Tipo    | Default      | Descripción                                                                                     |
+|-----------------------|---------|--------------|-------------------------------------------------------------------------------------------------|
+| `search`              | string  | —            | Búsqueda por palabra clave en título o descripción (case-insensitive, búsqueda parcial)         |
+| `category_id`         | integer | —            | Filtra por categoría                                                                            |
+| `seller_id`           | string  | —            | Filtra por vendedor                                                                             |
+| `in_stock`            | boolean | `true`       | Si es `true`, devuelve solo productos con stock > 0. Por defecto excluye agotados               |
+| `page`                | integer | `1`          | Número de página (≥ 1)                                                                          |
+| `page_size`           | integer | `20`         | Productos por página (1–100)                                                                    |
+| `ids`                 | string  | —            | Lista de IDs separados por coma (ej: `1,2,3`). Ignora los demás filtros salvo paginación       |
+| `order_by_field`      | string  | `created_at` | Campo de orden: `created_at` o `price`                                                          |
+| `order_by_direction`  | string  | `DESC`       | Dirección: `ASC` o `DESC` (mayúsculas). Junto con `price`: más baratos primero (`ASC`) o más caros primero (`DESC`) |
 
 > **Nota:** Los productos deshabilitados (`enabled: false`) nunca aparecen en el catálogo, independientemente de los filtros aplicados. Los parámetros `search`, `category_id`, `seller_id` e `in_stock` se combinan con `AND`. El parámetro `ids` tiene prioridad y anula `search`, `category_id`, `seller_id` e `in_stock`.
 
@@ -179,11 +182,39 @@ Soporta filtros opcionales mediante query params. Si no se pasan filtros, devuel
     "page_size": 20,
     "total": 87,
     "total_pages": 5
+  },
+  "order_by": {
+    "field": "created_at",
+    "direction": "DESC"
   }
 }
 ```
 
 Si no hay productos que coincidan, `data` es `[]` y `pagination.total` es `0`.
+
+La respuesta siempre incluye `order_by`, reflejando el criterio aplicado a esa respuesta (valores por defecto o los enviados en query).
+
+**Errores (ordenamiento)**
+
+| Status | Descripción                                                                 |
+|--------|-------------------------------------------------------------------------------|
+| `400`  | `order_by_field` no es `created_at` ni `price`, o `order_by_direction` no es `ASC` ni `DESC` |
+
+---
+
+#### Ordenamiento del catálogo
+
+El listado `GET /products` ordena **toda la consulta filtrada** antes de paginar. Los query params planos `order_by_field` y `order_by_direction` evitan la notación con corchetes (`order_by[field]`, etc.), habitual en otros frameworks pero menos cómoda en clientes HTTP.
+
+| Objetivo                         | Ejemplo de query |
+|----------------------------------|------------------|
+| Más recientes primero (default)  | `GET /products` o `order_by_field=created_at&order_by_direction=DESC` |
+| Más antiguos primero             | `order_by_field=created_at&order_by_direction=ASC` |
+| Más baratos primero              | `order_by_field=price&order_by_direction=ASC` |
+| Más caros primero                | `order_by_field=price&order_by_direction=DESC` |
+| Mismo criterio con filtros       | `GET /products?category_id=2&order_by_field=price&order_by_direction=ASC` |
+
+Los valores de dirección deben enviarse en **mayúsculas** (`ASC`, `DESC`).
 
 ---
 
@@ -721,6 +752,10 @@ El campo `stock` es requerido al crear un producto y debe ser > 0. Un producto p
 ### Paginación
 
 `GET /products` devuelve los resultados paginados. Cada request ejecuta dos queries con las mismas condiciones `WHERE`: una de datos (con `LIMIT` y `OFFSET`) y una de conteo (`SELECT COUNT(*)`). La respuesta incluye el objeto `pagination` con `page`, `page_size`, `total` y `total_pages`.
+
+### Ordenamiento del catálogo
+
+Solo se permiten `order_by_field` ∈ `{created_at, price}` y `order_by_direction` ∈ `{ASC, DESC}` (validación en capa controller). El repositorio arma un `ORDER BY p.<campo> <dirección>` sobre la misma query base del catálogo; valores inválidos no llegan a SQL y responden `400`.
 
 ### Categorías y stock
 
