@@ -962,7 +962,9 @@ class TestProductsOrderingIntegration:
         assert resp.status_code == 201
         return resp.json()["data"]
 
-    def test_get_all_products_default_order_by_created_at_desc(self, client: TestClient):
+    def test_get_all_products_default_order_by_created_at_desc(
+        self, client: TestClient
+    ):
         """Test que sin parámetros, ordena por created_at DESC (más reciente primero)"""
         p1 = self._create_product(client, 100.0, "Producto A")
         p2 = self._create_product(client, 50.0, "Producto B")
@@ -1024,7 +1026,9 @@ class TestProductsOrderingIntegration:
         p2 = self._create_product(client, 50.0, "Producto B")
         p3 = self._create_product(client, 75.0, "Producto C")
 
-        response = client.get("/products?order_by_field=created_at&order_by_direction=ASC")
+        response = client.get(
+            "/products?order_by_field=created_at&order_by_direction=ASC"
+        )
         assert response.status_code == 200
         data = response.json()
 
@@ -1038,12 +1042,18 @@ class TestProductsOrderingIntegration:
 
     def test_get_all_products_invalid_sort_field_returns_400(self, client: TestClient):
         """Test que rechaza campos no permitidos"""
-        response = client.get("/products?order_by_field=seller_id&order_by_direction=ASC")
+        response = client.get(
+            "/products?order_by_field=seller_id&order_by_direction=ASC"
+        )
         assert response.status_code == 400
 
-    def test_get_all_products_invalid_sort_direction_returns_400(self, client: TestClient):
+    def test_get_all_products_invalid_sort_direction_returns_400(
+        self, client: TestClient
+    ):
         """Test que rechaza direcciones no permitidas"""
-        response = client.get("/products?order_by_field=price&order_by_direction=INVALID")
+        response = client.get(
+            "/products?order_by_field=price&order_by_direction=INVALID"
+        )
         assert response.status_code == 400
 
     def test_get_all_products_sorts_by_price_with_filters(self, client: TestClient):
@@ -1113,4 +1123,3 @@ class TestProductsOrderingIntegration:
         assert "order_by" in data
         assert "field" in data["order_by"]
         assert "direction" in data["order_by"]
-

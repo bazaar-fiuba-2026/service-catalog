@@ -40,8 +40,11 @@ def validate_sorting_params(sort_by: str, sort_order: str) -> None:
     valid_sort_orders = {"ASC", "DESC"}
 
     if sort_by not in valid_sort_fields:
-        raise BadRequestException(f"Invalid sort_by. Must be one of: {valid_sort_fields}")
+        raise BadRequestException(
+            f"Invalid sort_by. Must be one of: {valid_sort_fields}"
+        )
 
     if sort_order not in valid_sort_orders:
-        raise BadRequestException(f"Invalid sort_order. Must be one of: {valid_sort_orders}")
-
+        raise BadRequestException(
+            f"Invalid sort_order. Must be one of: {valid_sort_orders}"
+        )
