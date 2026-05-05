@@ -2,6 +2,7 @@ import math
 from pydantic import BaseModel
 from typing import List
 from src.main.controller.model.product.response.ProductResponse import ProductResponse
+from src.main.controller.model.product.response.OrderByResponse import OrderByResponse
 
 
 class PaginationMeta(BaseModel):
@@ -23,3 +24,4 @@ class PaginationMeta(BaseModel):
 class ProductListDataResponse(BaseModel):
     data: List[ProductResponse]
     pagination: PaginationMeta
+    order_by: OrderByResponse

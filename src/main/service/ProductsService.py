@@ -68,6 +68,8 @@ class ProductsService:
         page: int = 1,
         page_size: int = 20,
         in_stock: bool = False,
+        sort_by: str = "created_at",
+        sort_order: str = "DESC",
     ) -> tuple[list[Product], int]:
         return self.repository.get_filtered(
             search=search,
@@ -77,6 +79,8 @@ class ProductsService:
             page=page,
             page_size=page_size,
             in_stock=in_stock,
+            sort_by=sort_by,
+            sort_order=sort_order,
         )
 
     def get_product_by_id(self, product_id: int) -> Product:

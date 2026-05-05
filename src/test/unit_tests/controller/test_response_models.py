@@ -9,6 +9,7 @@ from src.main.controller.model.product.response.ProductListDataResponse import (
     PaginationMeta,
     ProductListDataResponse,
 )
+from src.main.controller.model.product.response.OrderByResponse import OrderByResponse
 
 
 class TestProductResponse:
@@ -65,12 +66,18 @@ class TestProductListDataResponse:
         ]
         responses = [ProductResponse.from_(p) for p in products]
         pagination = PaginationMeta.from_(page=1, page_size=20, total=2)
-        wrapper = ProductListDataResponse(data=responses, pagination=pagination)
+        order_by = OrderByResponse(field="created_at", direction="DESC")
+        wrapper = ProductListDataResponse(
+            data=responses, pagination=pagination, order_by=order_by
+        )
         assert len(wrapper.data) == 2
         assert wrapper.data[0].id == 1
         assert wrapper.data[1].id == 2
 
     def test_wraps_empty_list(self):
         pagination = PaginationMeta.from_(page=1, page_size=20, total=0)
-        wrapper = ProductListDataResponse(data=[], pagination=pagination)
+        order_by = OrderByResponse(field="created_at", direction="DESC")
+        wrapper = ProductListDataResponse(
+            data=[], pagination=pagination, order_by=order_by
+        )
         assert wrapper.data == []

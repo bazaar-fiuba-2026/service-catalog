@@ -32,3 +32,19 @@ def validate_update_product(request: UpdateProductRequest) -> None:
 
     if not request.description or not request.description.strip():
         raise BadRequestException("Description can not be empty")
+
+
+def validate_sorting_params(sort_by: str, sort_order: str) -> None:
+    """Validation for sorting parameters."""
+    valid_sort_fields = {"price", "created_at"}
+    valid_sort_orders = {"ASC", "DESC"}
+
+    if sort_by not in valid_sort_fields:
+        raise BadRequestException(
+            f"Invalid sort_by. Must be one of: {valid_sort_fields}"
+        )
+
+    if sort_order not in valid_sort_orders:
+        raise BadRequestException(
+            f"Invalid sort_order. Must be one of: {valid_sort_orders}"
+        )
