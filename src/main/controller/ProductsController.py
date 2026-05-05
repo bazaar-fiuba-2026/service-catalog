@@ -15,11 +15,13 @@ from src.main.controller.model.product.response.ProductListDataResponse import (
     PaginationMeta,
     ProductListDataResponse,
 )
-from src.main.service.ProductsService import ProductsService
+from src.main.controller.model.product.response.OrderByResponse import OrderByResponse
 from src.main.controller.model.product.request.ProductsRequestValidator import (
     validate_create_product,
     validate_update_product,
+    validate_sorting_params,
 )
+from src.main.service.ProductsService import ProductsService
 
 router = APIRouter(prefix="/products", tags=["products"])
 
@@ -47,8 +49,12 @@ def get_all_products(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     in_stock: Optional[bool] = Query(None),
+    order_by_field: str = Query("created_at"),
+    order_by_direction: str = Query("DESC"),
     products_service: ProductsService = Depends(get_products_service),
 ):
+    validate_sorting_params(order_by_field, order_by_direction)
+
     products, total = products_service.get_filtered_products(
         search=search,
         category_id=category_id,
@@ -57,10 +63,13 @@ def get_all_products(
         page=page,
         page_size=page_size,
         in_stock=in_stock if in_stock is not None else True,
+        sort_by=order_by_field,
+        sort_order=order_by_direction,
     )
     return ProductListDataResponse(
         data=[ProductResponse.from_(p) for p in products],
         pagination=PaginationMeta.from_(page, page_size, total),
+        order_by=OrderByResponse(field=order_by_field, direction=order_by_direction),
     )
 
 

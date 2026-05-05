@@ -945,3 +945,181 @@ class TestProductsSellerFilterIntegration:
         data = response.json()["data"]
         assert len(data) == 1
         assert data[0]["id"] == p1["id"]
+
+
+class TestProductsOrderingIntegration:
+    def _create_product(self, client: TestClient, price: float, title: str) -> dict:
+        resp = client.post(
+            "/products",
+            json={
+                "seller_id": "seller-1",
+                "title": title,
+                "description": "Descripcion test",
+                "price": price,
+                "stock": 5,
+            },
+        )
+        assert resp.status_code == 201
+        return resp.json()["data"]
+
+    def test_get_all_products_default_order_by_created_at_desc(
+        self, client: TestClient
+    ):
+        """Test que sin parámetros, ordena por created_at DESC (más reciente primero)"""
+        p1 = self._create_product(client, 100.0, "Producto A")
+        p2 = self._create_product(client, 50.0, "Producto B")
+        p3 = self._create_product(client, 75.0, "Producto C")
+
+        response = client.get("/products")
+        assert response.status_code == 200
+        data = response.json()
+
+        # Verificar defaults en order_by
+        assert data["order_by"]["field"] == "created_at"
+        assert data["order_by"]["direction"] == "DESC"
+
+        # El más reciente (p3) debe ser primero
+        assert data["data"][0]["id"] == p3["id"]
+        assert data["data"][1]["id"] == p2["id"]
+        assert data["data"][2]["id"] == p1["id"]
+
+    def test_get_all_products_sorts_by_price_ascending(self, client: TestClient):
+        """Test que los productos se ordenan por precio ASC (más baratos primero)"""
+        self._create_product(client, 100.0, "Producto A")
+        self._create_product(client, 50.0, "Producto B")
+        self._create_product(client, 75.0, "Producto C")
+
+        response = client.get("/products?order_by_field=price&order_by_direction=ASC")
+        assert response.status_code == 200
+        data = response.json()
+
+        # Verificar order_by en response
+        assert data["order_by"]["field"] == "price"
+        assert data["order_by"]["direction"] == "ASC"
+
+        # Verificar orden de precios
+        assert data["data"][0]["price"] == 50.0
+        assert data["data"][1]["price"] == 75.0
+        assert data["data"][2]["price"] == 100.0
+
+    def test_get_all_products_sorts_by_price_descending(self, client: TestClient):
+        """Test que los productos se ordenan por precio DESC (más caros primero)"""
+        self._create_product(client, 100.0, "Producto A")
+        self._create_product(client, 50.0, "Producto B")
+        self._create_product(client, 75.0, "Producto C")
+
+        response = client.get("/products?order_by_field=price&order_by_direction=DESC")
+        assert response.status_code == 200
+        data = response.json()
+
+        assert data["order_by"]["field"] == "price"
+        assert data["order_by"]["direction"] == "DESC"
+
+        # Verificar orden de precios DESC
+        assert data["data"][0]["price"] == 100.0
+        assert data["data"][1]["price"] == 75.0
+        assert data["data"][2]["price"] == 50.0
+
+    def test_get_all_products_sorts_by_created_at_ascending(self, client: TestClient):
+        """Test que los productos se ordenan por created_at ASC (más antiguos primero)"""
+        p1 = self._create_product(client, 100.0, "Producto A")
+        p2 = self._create_product(client, 50.0, "Producto B")
+        p3 = self._create_product(client, 75.0, "Producto C")
+
+        response = client.get(
+            "/products?order_by_field=created_at&order_by_direction=ASC"
+        )
+        assert response.status_code == 200
+        data = response.json()
+
+        assert data["order_by"]["field"] == "created_at"
+        assert data["order_by"]["direction"] == "ASC"
+
+        # El más antiguo (p1) debe ser primero
+        assert data["data"][0]["id"] == p1["id"]
+        assert data["data"][1]["id"] == p2["id"]
+        assert data["data"][2]["id"] == p3["id"]
+
+    def test_get_all_products_invalid_sort_field_returns_400(self, client: TestClient):
+        """Test que rechaza campos no permitidos"""
+        response = client.get(
+            "/products?order_by_field=seller_id&order_by_direction=ASC"
+        )
+        assert response.status_code == 400
+
+    def test_get_all_products_invalid_sort_direction_returns_400(
+        self, client: TestClient
+    ):
+        """Test que rechaza direcciones no permitidas"""
+        response = client.get(
+            "/products?order_by_field=price&order_by_direction=INVALID"
+        )
+        assert response.status_code == 400
+
+    def test_get_all_products_sorts_by_price_with_filters(self, client: TestClient):
+        """Test que el ordenamiento funciona junto con otros filtros"""
+        # Crear categoría
+        cat_response = client.post("/categories", json={"name": "Electrónica"})
+        category_id = cat_response.json()["data"]["id"]
+
+        # Crear productos en diferentes categorías
+        client.post(
+            "/products",
+            json={
+                "seller_id": "seller-1",
+                "title": "Monitor",
+                "description": "Monitor 4K",
+                "price": 100.0,
+                "category_id": category_id,
+                "stock": 5,
+            },
+        )
+        client.post(
+            "/products",
+            json={
+                "seller_id": "seller-1",
+                "title": "Teclado",
+                "description": "Teclado mecanico",
+                "price": 50.0,
+                "category_id": category_id,
+                "stock": 5,
+            },
+        )
+        # Producto sin categoría (Otros)
+        client.post(
+            "/products",
+            json={
+                "seller_id": "seller-2",
+                "title": "Cable",
+                "description": "Cable USB",
+                "price": 200.0,
+                "stock": 3,
+            },
+        )
+
+        # Filtrar por categoría + ordenar por precio ASC
+        response = client.get(
+            f"/products?category_id={category_id}&order_by_field=price&order_by_direction=ASC"
+        )
+
+        assert response.status_code == 200
+        data = response.json()
+
+        # Solo debe retornar 2 productos de la categoría
+        assert len(data["data"]) == 2
+        assert data["data"][0]["price"] == 50.0
+        assert data["data"][1]["price"] == 100.0
+        assert data["order_by"]["field"] == "price"
+        assert data["order_by"]["direction"] == "ASC"
+
+    def test_order_by_appears_in_response(self, client: TestClient):
+        """Test que order_by siempre aparece en la response"""
+        self._create_product(client, 100.0, "Producto A")
+
+        response = client.get("/products")
+        assert response.status_code == 200
+        data = response.json()
+
+        assert "order_by" in data
+        assert "field" in data["order_by"]
+        assert "direction" in data["order_by"]
