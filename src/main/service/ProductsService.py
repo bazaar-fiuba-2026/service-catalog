@@ -70,6 +70,9 @@ class ProductsService:
         in_stock: bool = False,
         sort_by: str = "created_at",
         sort_order: str = "DESC",
+        min_price: float = None,
+        max_price: float = None,
+        catalog_visibility: bool | None = None,
     ) -> tuple[list[Product], int]:
         return self.repository.get_filtered(
             search=search,
@@ -81,6 +84,9 @@ class ProductsService:
             in_stock=in_stock,
             sort_by=sort_by,
             sort_order=sort_order,
+            min_price=min_price,
+            max_price=max_price,
+            catalog_visibility=catalog_visibility,
         )
 
     def get_product_by_id(self, product_id: int) -> Product:
@@ -127,11 +133,35 @@ class ProductsService:
         updated = self.repository.update_image_url(product_id, image_url)
         return updated
 
-    def enable_product(self, product_id: int, enabled: bool) -> Product:
-        logger.info(f"Toggling enabled={enabled} for product id={product_id}")
-        product = self.repository.toggle_enabled(product_id, enabled)
+    def set_product_seller_enabled(
+        self, product_id: int, seller_enabled: bool
+    ) -> Product:
+        logger.info(
+            f"Toggling seller_enabled={seller_enabled} for product id={product_id}"
+        )
+        existing = self.repository.get_by_id(product_id)
+        if existing is None:
+            logger.warning(f"Product not found for toggle id={product_id}")
+            raise NotFoundError(f"Product with id {product_id} not found")
+        if seller_enabled and not existing.admin_enabled:
+            raise BadRequestException(
+                "Product was disabled by an administrator and cannot be re-enabled by the seller"
+            )
+        product = self.repository.toggle_seller_enabled(product_id, seller_enabled)
         if product is None:
             logger.warning(f"Product not found for toggle id={product_id}")
+            raise NotFoundError(f"Product with id {product_id} not found")
+        return product
+
+    def set_product_admin_enabled(
+        self, product_id: int, admin_enabled: bool
+    ) -> Product:
+        logger.info(
+            f"Toggling admin_enabled={admin_enabled} for product id={product_id}"
+        )
+        product = self.repository.toggle_admin_enabled(product_id, admin_enabled)
+        if product is None:
+            logger.warning(f"Product not found for admin toggle id={product_id}")
             raise NotFoundError(f"Product with id {product_id} not found")
         return product
 

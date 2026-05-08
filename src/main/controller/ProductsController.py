@@ -1,8 +1,11 @@
 from typing import Optional
 from fastapi import APIRouter, Depends, Query, UploadFile, File
 from src.main.controller.model.product.request.ProductRequest import ProductRequest
-from src.main.controller.model.product.request.ToggleProductEnabledRequest import (
-    ToggleProductEnabledRequest,
+from src.main.controller.model.product.request.ToggleSellerEnabledRequest import (
+    ToggleSellerEnabledRequest,
+)
+from src.main.controller.model.product.request.ToggleProductAdminEnabledRequest import (
+    ToggleProductAdminEnabledRequest,
 )
 from src.main.controller.model.product.request.UpdateProductRequest import (
     UpdateProductRequest,
@@ -20,6 +23,7 @@ from src.main.controller.model.product.request.ProductsRequestValidator import (
     validate_create_product,
     validate_update_product,
     validate_sorting_params,
+    validate_price_range,
 )
 from src.main.service.ProductsService import ProductsService
 
@@ -51,9 +55,21 @@ def get_all_products(
     in_stock: Optional[bool] = Query(None),
     order_by_field: str = Query("created_at"),
     order_by_direction: str = Query("DESC"),
+    min_price: Optional[float] = Query(None, ge=0),
+    max_price: Optional[float] = Query(None, gt=0),
+    catalog_visibility: Optional[bool] = Query(
+        None,
+        description=(
+            "Filter by public catalog visibility (p.enabled AND p.admin_enabled in DB; "
+            "`enabled` is the seller flag, exposed as seller_enabled in the API). "
+            "Without seller_id: omit or true = only visible in catalog; false = only hidden. "
+            "With seller_id: omit = all products for that seller; true/false = filter as above."
+        ),
+    ),
     products_service: ProductsService = Depends(get_products_service),
 ):
     validate_sorting_params(order_by_field, order_by_direction)
+    validate_price_range(min_price, max_price)
 
     products, total = products_service.get_filtered_products(
         search=search,
@@ -65,6 +81,9 @@ def get_all_products(
         in_stock=in_stock if in_stock is not None else True,
         sort_by=order_by_field,
         sort_order=order_by_direction,
+        min_price=min_price,
+        max_price=max_price,
+        catalog_visibility=catalog_visibility,
     )
     return ProductListDataResponse(
         data=[ProductResponse.from_(p) for p in products],
@@ -115,11 +134,25 @@ def update_product_image(
     return ProductDataResponse(data=ProductResponse.from_(product))
 
 
-@router.patch("/{id}/enabled", response_model=ProductDataResponse, status_code=200)
-def enable_product(
+@router.patch(
+    "/{id}/seller-enabled", response_model=ProductDataResponse, status_code=200
+)
+def set_product_seller_enabled(
     id: int,
-    request: ToggleProductEnabledRequest,
+    request: ToggleSellerEnabledRequest,
     products_service: ProductsService = Depends(get_products_service),
 ):
-    product = products_service.enable_product(id, request.enabled)
+    product = products_service.set_product_seller_enabled(id, request.seller_enabled)
+    return ProductDataResponse(data=ProductResponse.from_(product))
+
+
+@router.patch(
+    "/{id}/admin-enabled", response_model=ProductDataResponse, status_code=200
+)
+def set_product_admin_enabled(
+    id: int,
+    request: ToggleProductAdminEnabledRequest,
+    products_service: ProductsService = Depends(get_products_service),
+):
+    product = products_service.set_product_admin_enabled(id, request.admin_enabled)
     return ProductDataResponse(data=ProductResponse.from_(product))

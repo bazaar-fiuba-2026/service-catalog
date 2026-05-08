@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS products (
     image_url VARCHAR(500),
     category_id INTEGER REFERENCES categories(id),
     enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    admin_enabled BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 )
