@@ -877,32 +877,76 @@ class TestProductsEnabledIntegration:
         assert resp.status_code == 201
         return resp.json()["data"]
 
-    def test_create_product_has_enabled_true_by_default(self, client: TestClient):
+    def test_create_product_has_seller_enabled_true_by_default(
+        self, client: TestClient
+    ):
         product = self._create_product(client)
-        assert product["enabled"] is True
+        assert product["seller_enabled"] is True
+        assert product["admin_enabled"] is True
 
-    def test_disable_product_returns_200_with_enabled_false(self, client: TestClient):
+    def test_disable_product_returns_200_with_seller_enabled_false(
+        self, client: TestClient
+    ):
         product = self._create_product(client)
 
         response = client.patch(
-            f"/products/{product['id']}/enabled", json={"enabled": False}
+            f"/products/{product['id']}/seller-enabled", json={"seller_enabled": False}
         )
         assert response.status_code == 200
-        assert response.json()["data"]["enabled"] is False
+        assert response.json()["data"]["seller_enabled"] is False
 
-    def test_reenable_product_returns_200_with_enabled_true(self, client: TestClient):
+    def test_reenable_product_returns_200_with_seller_enabled_true(
+        self, client: TestClient
+    ):
         product = self._create_product(client)
-        client.patch(f"/products/{product['id']}/enabled", json={"enabled": False})
+        client.patch(
+            f"/products/{product['id']}/seller-enabled", json={"seller_enabled": False}
+        )
 
         response = client.patch(
-            f"/products/{product['id']}/enabled", json={"enabled": True}
+            f"/products/{product['id']}/seller-enabled", json={"seller_enabled": True}
         )
         assert response.status_code == 200
-        assert response.json()["data"]["enabled"] is True
+        assert response.json()["data"]["seller_enabled"] is True
+        assert response.json()["data"]["admin_enabled"] is True
+
+    def test_seller_cannot_reenable_when_admin_disabled(self, client: TestClient):
+        product = self._create_product(client)
+        client.patch(
+            f"/products/{product['id']}/admin-enabled",
+            json={"admin_enabled": False},
+        )
+
+        response = client.patch(
+            f"/products/{product['id']}/seller-enabled", json={"seller_enabled": True}
+        )
+        assert response.status_code == 400
+
+    def test_set_admin_enabled_returns_200(self, client: TestClient):
+        product = self._create_product(client)
+        response = client.patch(
+            f"/products/{product['id']}/admin-enabled",
+            json={"admin_enabled": False},
+        )
+        assert response.status_code == 200
+        assert response.json()["data"]["admin_enabled"] is False
 
     def test_disabled_product_excluded_from_catalog(self, client: TestClient):
         product = self._create_product(client)
-        client.patch(f"/products/{product['id']}/enabled", json={"enabled": False})
+        client.patch(
+            f"/products/{product['id']}/seller-enabled", json={"seller_enabled": False}
+        )
+
+        response = client.get("/products")
+        assert response.status_code == 200
+        assert response.json()["data"] == []
+
+    def test_admin_disabled_product_excluded_from_catalog(self, client: TestClient):
+        product = self._create_product(client)
+        client.patch(
+            f"/products/{product['id']}/admin-enabled",
+            json={"admin_enabled": False},
+        )
 
         response = client.get("/products")
         assert response.status_code == 200
@@ -910,16 +954,20 @@ class TestProductsEnabledIntegration:
 
     def test_disabled_product_still_accessible_by_id(self, client: TestClient):
         product = self._create_product(client)
-        client.patch(f"/products/{product['id']}/enabled", json={"enabled": False})
+        client.patch(
+            f"/products/{product['id']}/seller-enabled", json={"seller_enabled": False}
+        )
 
         response = client.get(f"/products/{product['id']}")
         assert response.status_code == 200
-        assert response.json()["data"]["enabled"] is False
+        assert response.json()["data"]["seller_enabled"] is False
 
     def test_only_disabled_product_excluded_from_catalog(self, client: TestClient):
         p1 = self._create_product(client, title="Producto habilitado")
         p2 = self._create_product(client, title="Producto deshabilitado")
-        client.patch(f"/products/{p2['id']}/enabled", json={"enabled": False})
+        client.patch(
+            f"/products/{p2['id']}/seller-enabled", json={"seller_enabled": False}
+        )
 
         response = client.get("/products")
         assert response.status_code == 200
@@ -929,17 +977,42 @@ class TestProductsEnabledIntegration:
 
     def test_disabled_product_excluded_from_search(self, client: TestClient):
         product = self._create_product(client, title="Producto buscable")
-        client.patch(f"/products/{product['id']}/enabled", json={"enabled": False})
+        client.patch(
+            f"/products/{product['id']}/seller-enabled", json={"seller_enabled": False}
+        )
 
         response = client.get("/products?search=buscable")
         assert response.status_code == 200
         assert response.json()["data"] == []
 
-    def test_toggle_enabled_on_nonexistent_product_returns_404(
+    def test_toggle_seller_enabled_on_nonexistent_product_returns_404(
         self, client: TestClient
     ):
-        response = client.patch("/products/99999/enabled", json={"enabled": False})
+        response = client.patch(
+            "/products/99999/seller-enabled", json={"seller_enabled": False}
+        )
         assert response.status_code == 404
+
+    def test_toggle_admin_enabled_on_nonexistent_product_returns_404(
+        self, client: TestClient
+    ):
+        response = client.patch(
+            "/products/99999/admin-enabled", json={"admin_enabled": False}
+        )
+        assert response.status_code == 404
+
+    def test_catalog_visibility_false_lists_hidden_products(self, client: TestClient):
+        p1 = self._create_product(client, title="Visible")
+        p2 = self._create_product(client, title="Oculto")
+        client.patch(
+            f"/products/{p2['id']}/seller-enabled", json={"seller_enabled": False}
+        )
+
+        response = client.get("/products?catalog_visibility=false")
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 1
+        assert data[0]["id"] == p2["id"]
 
 
 class TestProductsSellerFilterIntegration:
@@ -990,16 +1063,52 @@ class TestProductsSellerFilterIntegration:
         assert len(data) == 1
         assert data[0]["title"] == "Laptop gamer"
 
-    def test_filter_by_seller_id_excludes_disabled_products(self, client: TestClient):
+    def test_filter_by_seller_id_includes_hidden_when_catalog_visibility_omitted(
+        self, client: TestClient
+    ):
         p1 = self._create_product(client, "seller-1", "Producto activo")
         p2 = self._create_product(client, "seller-1", "Producto deshabilitado")
-        client.patch(f"/products/{p2['id']}/enabled", json={"enabled": False})
+        client.patch(
+            f"/products/{p2['id']}/seller-enabled", json={"seller_enabled": False}
+        )
 
         response = client.get("/products?seller_id=seller-1")
         assert response.status_code == 200
         data = response.json()["data"]
+        assert len(data) == 2
+        ids = {p["id"] for p in data}
+        assert p1["id"] in ids
+        assert p2["id"] in ids
+
+    def test_filter_by_seller_id_catalog_visibility_true_only_public_catalog(
+        self, client: TestClient
+    ):
+        p1 = self._create_product(client, "seller-1", "Producto activo")
+        p2 = self._create_product(client, "seller-1", "Producto deshabilitado")
+        client.patch(
+            f"/products/{p2['id']}/seller-enabled", json={"seller_enabled": False}
+        )
+
+        response = client.get("/products?seller_id=seller-1&catalog_visibility=true")
+        assert response.status_code == 200
+        data = response.json()["data"]
         assert len(data) == 1
         assert data[0]["id"] == p1["id"]
+
+    def test_filter_by_seller_id_catalog_visibility_false_lists_not_in_public_catalog(
+        self, client: TestClient
+    ):
+        p1 = self._create_product(client, "seller-1", "Producto activo")
+        p2 = self._create_product(client, "seller-1", "Producto deshabilitado")
+        client.patch(
+            f"/products/{p2['id']}/seller-enabled", json={"seller_enabled": False}
+        )
+
+        response = client.get("/products?seller_id=seller-1&catalog_visibility=false")
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 1
+        assert data[0]["id"] == p2["id"]
 
 
 class TestProductsOrderingIntegration:

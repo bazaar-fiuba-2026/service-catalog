@@ -31,6 +31,8 @@ class TestProductResponse:
         assert response.seller_id == "seller-2"
         assert response.title == "Test"
         assert response.description == "Desc"
+        assert response.seller_enabled is True
+        assert response.admin_enabled is True
         assert response.created_at == datetime(2024, 1, 1)
         assert response.updated_at == datetime(2024, 1, 2)
 

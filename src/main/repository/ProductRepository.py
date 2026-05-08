@@ -1,5 +1,6 @@
 from psycopg2.extras import RealDictCursor
 from src.main.utils.constants import (
+    COL_ADMIN_ENABLED,
     COL_CATEGORY_ID,
     COL_CATEGORY_NAME,
     COL_CREATED_AT,
@@ -15,7 +16,8 @@ from src.main.utils.constants import (
     PRODUCT_QUERIES_SUBDIRECTORY,
     QUERY_CREATE_PRODUCT,
     QUERY_DELETE_PRODUCT,
-    QUERY_FILTER_BY_ENABLED,
+    QUERY_FILTER_BY_CATALOG_VISIBLE,
+    QUERY_FILTER_BY_NOT_CATALOG_VISIBLE,
     QUERY_FILTER_BY_SELLER,
     QUERY_GET_ALL_PRODUCTS,
     QUERY_GET_PRODUCT_BY_ID,
@@ -29,7 +31,9 @@ from src.main.utils.constants import (
     QUERY_FILTER_IN_STOCK,
     QUERY_LIMIT_RESULTS,
     QUERY_OFFSET_RESULTS,
-    QUERY_TOGGLE_PRODUCT_ENABLED,
+    QUERY_TOGGLE_PRODUCT_ENABLED_TRUE,
+    QUERY_TOGGLE_PRODUCT_ENABLED_FALSE,
+    QUERY_TOGGLE_PRODUCT_ADMIN_ENABLED,
     QUERY_UPDATE_PRODUCT,
     QUERY_UPDATE_PRODUCT_IMAGE,
 )
@@ -51,7 +55,8 @@ class ProductRepository:
             category_id=row.get(COL_CATEGORY_ID),
             category_name=row.get(COL_CATEGORY_NAME),
             stock=row.get(COL_QUANTITY),
-            enabled=row.get(COL_ENABLED, True),
+            seller_enabled=row.get(COL_ENABLED, True),
+            admin_enabled=row.get(COL_ADMIN_ENABLED, True),
             created_at=row[COL_CREATED_AT],
             updated_at=row[COL_UPDATED_AT],
         )
@@ -95,6 +100,7 @@ class ProductRepository:
         sort_order: str = "DESC",
         min_price: float = None,
         max_price: float = None,
+        catalog_visibility: bool | None = None,
     ) -> tuple[list[Product], int]:
         def fragment(name):
             return load_query(name, PRODUCT_QUERIES_SUBDIRECTORY).strip()
@@ -105,8 +111,19 @@ class ProductRepository:
         count_base = load_query(
             QUERY_COUNT_PRODUCTS_FILTERED_BASE, PRODUCT_QUERIES_SUBDIRECTORY
         )
-        conditions = [fragment(QUERY_FILTER_BY_ENABLED)]
+        conditions = []
         params = []
+
+        if seller_id is None:
+            if catalog_visibility is False:
+                conditions.append(fragment(QUERY_FILTER_BY_NOT_CATALOG_VISIBLE))
+            else:
+                conditions.append(fragment(QUERY_FILTER_BY_CATALOG_VISIBLE))
+        else:
+            if catalog_visibility is True:
+                conditions.append(fragment(QUERY_FILTER_BY_CATALOG_VISIBLE))
+            elif catalog_visibility is False:
+                conditions.append(fragment(QUERY_FILTER_BY_NOT_CATALOG_VISIBLE))
 
         if seller_id is not None:
             conditions.append(fragment(QUERY_FILTER_BY_SELLER))
@@ -219,13 +236,44 @@ class ProductRepository:
                 row = cur.fetchone()
                 return self._row_to_product(row) if row else None
 
-    def toggle_enabled(self, product_id: int, enabled: bool) -> Product | None:
+    def toggle_seller_enabled(
+        self, product_id: int, seller_enabled: bool
+    ) -> Product | None:
+        if seller_enabled:
+            toggle_query = load_query(
+                QUERY_TOGGLE_PRODUCT_ENABLED_TRUE, PRODUCT_QUERIES_SUBDIRECTORY
+            )
+            toggle_params = (product_id,)
+        else:
+            toggle_query = load_query(
+                QUERY_TOGGLE_PRODUCT_ENABLED_FALSE, PRODUCT_QUERIES_SUBDIRECTORY
+            )
+            toggle_params = (product_id,)
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(toggle_query, toggle_params)
+                if cur.rowcount == 0:
+                    conn.commit()
+                    return None
+                conn.commit()
+
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                select_query = load_query(
+                    QUERY_GET_PRODUCT_BY_ID, PRODUCT_QUERIES_SUBDIRECTORY
+                )
+                cur.execute(select_query, (product_id,))
+                row = cur.fetchone()
+                return self._row_to_product(row) if row else None
+
+    def toggle_admin_enabled(
+        self, product_id: int, admin_enabled: bool
+    ) -> Product | None:
         toggle_query = load_query(
-            QUERY_TOGGLE_PRODUCT_ENABLED, PRODUCT_QUERIES_SUBDIRECTORY
+            QUERY_TOGGLE_PRODUCT_ADMIN_ENABLED, PRODUCT_QUERIES_SUBDIRECTORY
         )
         with get_db_connection() as conn:
             with conn.cursor() as cur:
-                cur.execute(toggle_query, (enabled, product_id))
+                cur.execute(toggle_query, (admin_enabled, product_id))
                 if cur.rowcount == 0:
                     conn.commit()
                     return None

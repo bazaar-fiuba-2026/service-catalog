@@ -20,7 +20,8 @@ class ProductResponse(BaseModel):
     image_url: Optional[str]
     category: Optional[CategoryInProductResponse]
     stock: Optional[int]
-    enabled: bool
+    seller_enabled: bool
+    admin_enabled: bool
     created_at: datetime
     updated_at: datetime
 
@@ -40,7 +41,8 @@ class ProductResponse(BaseModel):
             image_url=product.image_url,
             category=category,
             stock=product.stock,
-            enabled=product.enabled,
+            seller_enabled=product.seller_enabled,
+            admin_enabled=product.admin_enabled,
             created_at=product.created_at,
             updated_at=product.updated_at,
         )
