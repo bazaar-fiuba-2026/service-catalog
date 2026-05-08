@@ -13,7 +13,8 @@
     - [Ordenamiento del catálogo](#ordenamiento-del-catálogo)
     - [Obtener producto por ID](#obtener-producto-por-id)
     - [Actualizar producto](#actualizar-producto)
-    - [Habilitar o deshabilitar producto](#habilitar-o-deshabilitar-producto)
+    - [Habilitar o deshabilitar producto (vendedor)](#habilitar-o-deshabilitar-producto-vendedor)
+    - [Habilitar o deshabilitar producto (administración)](#habilitar-o-deshabilitar-producto-administración)
     - [Eliminar producto](#eliminar-producto)
   - [Categorías](#categorías)
     - [Listar categorías](#listar-categorías)
@@ -113,14 +114,15 @@ POST /products
       "name": "Electrónica"
     },
     "stock": 50,
-    "enabled": true,
+    "seller_enabled": true,
+    "admin_enabled": true,
     "created_at": "2024-01-01T00:00:00",
     "updated_at": "2024-01-01T00:00:00"
   }
 }
 ```
 
-> El campo `enabled` se establece en `true` automáticamente al crear un producto.
+> Los campos `seller_enabled` y `admin_enabled` se establecen en `true` automáticamente al crear un producto. En base de datos la columna del vendedor sigue llamándose `enabled` (`p.enabled`); en la API se expone como `seller_enabled` para distinguirla de `admin_enabled`.
 
 **Errores**
 
@@ -137,7 +139,7 @@ POST /products
 GET /products
 ```
 
-Soporta filtros opcionales mediante query params. Si no se pasan filtros, devuelve todos los productos ordenados por fecha de creación (más recientes primero). El criterio y la dirección de orden se controlan con `order_by_field` y `order_by_direction` (ver [Ordenamiento del catálogo](#ordenamiento-del-catálogo)).
+Soporta filtros opcionales mediante query params. Por defecto (sin `seller_id`) el listado es el **catálogo público**: solo productos visibles (`seller_enabled` y `admin_enabled` en `true`), ordenados por fecha de creación (más recientes primero) salvo que se indique otro criterio con `order_by_field` y `order_by_direction` (ver [Ordenamiento del catálogo](#ordenamiento-del-catálogo)).
 
 **Query params**
 
@@ -150,10 +152,25 @@ Soporta filtros opcionales mediante query params. Si no se pasan filtros, devuel
 | `page`                | integer | `1`          | Número de página (≥ 1)                                                                          |
 | `page_size`           | integer | `20`         | Productos por página (1–100)                                                                    |
 | `ids`                 | string  | —            | Lista de IDs separados por coma (ej: `1,2,3`). Ignora los demás filtros salvo paginación       |
+| `min_price`           | float   | —            | Si se envía, solo productos con `price >= min_price` (≥ 0).                                     |
+| `max_price`           | float   | —            | Si se envía, solo productos con `price <= max_price` (> 0).                                     |
 | `order_by_field`      | string  | `created_at` | Campo de orden: `created_at` o `price`                                                          |
 | `order_by_direction`  | string  | `DESC`       | Dirección: `ASC` o `DESC` (mayúsculas). Junto con `price`: más baratos primero (`ASC`) o más caros primero (`DESC`) |
+| `catalog_visibility` | boolean | —            | Ver tabla de visibilidad debajo                                                                 |
 
-> **Nota:** Los productos deshabilitados (`enabled: false`) nunca aparecen en el catálogo, independientemente de los filtros aplicados. Los parámetros `search`, `category_id`, `seller_id` e `in_stock` se combinan con `AND`. El parámetro `ids` tiene prioridad y anula `search`, `category_id`, `seller_id` e `in_stock`.
+**Visibilidad en el listado (`catalog_visibility`)**
+
+Un producto es **visible en el catálogo público** solo si `seller_enabled` y `admin_enabled` son ambos `true` (en SQL: `p.enabled AND p.admin_enabled`).
+
+| `seller_id` | `catalog_visibility` en query | Comportamiento |
+|-------------|------------------------------|----------------|
+| No enviado  | omitido o `true`             | Solo productos visibles en catálogo (`seller_enabled` y `admin_enabled`). |
+| No enviado  | `false`                      | Solo productos que **no** son visibles en catálogo (al menos uno de los dos flags en `false`). |
+| Enviado     | omitido                      | **Todos** los productos de ese vendedor (habilitados y deshabilitados a nivel catálogo). Útil para el panel del vendedor. |
+| Enviado     | `true`                       | Solo los visibles en catálogo para ese vendedor. |
+| Enviado     | `false`                      | Solo los que no son visibles en catálogo para ese vendedor. |
+
+> **Nota:** Los parámetros `search`, `category_id`, `seller_id`, `min_price`, `max_price` e `in_stock` se combinan con `AND`. El parámetro `ids` tiene prioridad y anula `search`, `category_id`, `seller_id`, `min_price`, `max_price` e `in_stock`. Las reglas de `catalog_visibility` arriba se aplican igualmente cuando se usa `ids` (el filtro de visibilidad sigue activo salvo el caso *seller_id + catalog_visibility omitido*).
 
 **Response `200 OK`**
 
@@ -172,7 +189,8 @@ Soporta filtros opcionales mediante query params. Si no se pasan filtros, devuel
         "name": "Electrónica"
       },
       "stock": 50,
-      "enabled": true,
+      "seller_enabled": true,
+      "admin_enabled": true,
       "created_at": "2024-01-01T00:00:00",
       "updated_at": "2024-01-01T00:00:00"
     }
@@ -194,11 +212,13 @@ Si no hay productos que coincidan, `data` es `[]` y `pagination.total` es `0`.
 
 La respuesta siempre incluye `order_by`, reflejando el criterio aplicado a esa respuesta (valores por defecto o los enviados en query).
 
-**Errores (ordenamiento)**
+**Errores (ordenamiento y precio)**
 
 | Status | Descripción                                                                 |
 |--------|-------------------------------------------------------------------------------|
 | `400`  | `order_by_field` no es `created_at` ni `price`, o `order_by_direction` no es `ASC` ni `DESC` |
+| `400`  | `min_price` mayor que `max_price` cuando ambos están presentes                |
+| `400`  | `min_price` negativo o `max_price` menor o igual a 0 (query params fuera de rango; mismo formato RFC 7807 que el resto de errores de validación) |
 
 ---
 
@@ -213,6 +233,9 @@ El listado `GET /products` ordena **toda la consulta filtrada** antes de paginar
 | Más baratos primero              | `order_by_field=price&order_by_direction=ASC` |
 | Más caros primero                | `order_by_field=price&order_by_direction=DESC` |
 | Mismo criterio con filtros       | `GET /products?category_id=2&order_by_field=price&order_by_direction=ASC` |
+| Solo precio ≥ X                  | `GET /products?min_price=100` |
+| Solo precio ≤ Y                  | `GET /products?max_price=500` |
+| Rango cerrado                    | `GET /products?min_price=10&max_price=99.99` |
 
 Los valores de dirección deben enviarse en **mayúsculas** (`ASC`, `DESC`).
 
@@ -246,14 +269,15 @@ GET /products/{id}
       "name": "Electrónica"
     },
     "stock": 50,
-    "enabled": true,
+    "seller_enabled": true,
+    "admin_enabled": true,
     "created_at": "2024-01-01T00:00:00",
     "updated_at": "2024-01-01T00:00:00"
   }
 }
 ```
 
-> Este endpoint devuelve el producto aunque esté deshabilitado (`enabled: false`) o sin stock (`stock: 0`). Es responsabilidad del frontend interpretar estos campos y mostrar el mensaje correspondiente al usuario.
+> Este endpoint devuelve el producto aunque no sea visible en el catálogo (`seller_enabled` o `admin_enabled` en `false`) o sin stock (`stock: 0`). Es responsabilidad del frontend interpretar estos campos y mostrar el mensaje correspondiente al usuario.
 
 **Errores**
 
@@ -311,7 +335,8 @@ PUT /products/{id}
       "name": "Electrónica"
     },
     "stock": 50,
-    "enabled": true,
+    "seller_enabled": true,
+    "admin_enabled": true,
     "created_at": "2024-01-01T00:00:00",
     "updated_at": "2024-01-02T00:00:00"
   }
@@ -328,13 +353,15 @@ PUT /products/{id}
 
 ---
 
-#### Habilitar o deshabilitar producto
+#### Habilitar o deshabilitar producto (vendedor)
 
 ```
-PATCH /products/{id}/enabled
+PATCH /products/{id}/seller-enabled
 ```
 
-Permite habilitar o deshabilitar un producto. Los productos deshabilitados no aparecen en el catálogo (`GET /products`) pero siguen siendo accesibles por ID.
+Permite al **vendedor** marcar su producto como disponible o no en catálogo (`seller_enabled`, columna `enabled` en PostgreSQL). Si un administrador deshabilitó el producto (`admin_enabled: false`), el vendedor **no** puede volver a poner `seller_enabled: true` hasta que un administrador restablezca `admin_enabled` (la API responde `400`).
+
+Los productos que no son visibles en el catálogo público no aparecen en `GET /products` con los defaults habituales; siguen siendo accesibles por ID.
 
 **Path params**
 
@@ -346,17 +373,17 @@ Permite habilitar o deshabilitar un producto. Los productos deshabilitados no ap
 
 ```json
 {
-  "enabled": false
+  "seller_enabled": false
 }
 ```
 
-| Campo     | Tipo    | Requerido | Descripción                                  |
-|-----------|---------|-----------|----------------------------------------------|
-| `enabled` | boolean | sí        | `true` para habilitar, `false` para deshabilitar |
+| Campo             | Tipo    | Requerido | Descripción                                  |
+|-------------------|---------|-----------|----------------------------------------------|
+| `seller_enabled`  | boolean | sí        | `true` para habilitar, `false` para deshabilitar |
 
 **Response `200 OK`**
 
-Devuelve el producto actualizado con el nuevo valor de `enabled`.
+Devuelve el producto actualizado con el nuevo valor de `seller_enabled` (y `admin_enabled` sin cambios salvo otro endpoint).
 
 ```json
 {
@@ -372,12 +399,44 @@ Devuelve el producto actualizado con el nuevo valor de `enabled`.
       "name": "Electrónica"
     },
     "stock": 50,
-    "enabled": false,
+    "seller_enabled": false,
+    "admin_enabled": true,
     "created_at": "2024-01-01T00:00:00",
     "updated_at": "2024-01-02T00:00:00"
   }
 }
 ```
+
+**Errores**
+
+| Status | Descripción                          |
+|--------|--------------------------------------|
+| `400`  | Se intenta `seller_enabled: true` pero el producto está deshabilitado por administración (`admin_enabled: false`) |
+| `404`  | No existe un producto con ese ID     |
+
+---
+
+#### Habilitar o deshabilitar producto (administración)
+
+```
+PATCH /products/{id}/admin-enabled
+```
+
+Controla el flag **`admin_enabled`**. Cuando es `false`, el producto deja de ser visible en el catálogo público aunque el vendedor tenga `seller_enabled: true`, y el vendedor no puede reactivar `seller_enabled` hasta que un administrador vuelva a poner `admin_enabled: true`.
+
+> Este microservicio no implementa autenticación: en producción conviene proteger este endpoint en el API gateway o capa similar.
+
+**Request body**
+
+```json
+{
+  "admin_enabled": false
+}
+```
+
+| Campo            | Tipo    | Requerido | Descripción                                      |
+|------------------|---------|-----------|--------------------------------------------------|
+| `admin_enabled`  | boolean | sí        | `true` permite publicación (junto con `seller_enabled`); `false` la bloquea a nivel administración |
 
 **Errores**
 
@@ -757,13 +816,24 @@ El campo `stock` es requerido al crear un producto y debe ser > 0. Un producto p
 
 Solo se permiten `order_by_field` ∈ `{created_at, price}` y `order_by_direction` ∈ `{ASC, DESC}` (validación en capa controller). El repositorio arma un `ORDER BY p.<campo> <dirección>` sobre la misma query base del catálogo; valores inválidos no llegan a SQL y responden `400`.
 
+### Filtro por rango de precio
+
+`min_price` y `max_price` son opcionales; cada uno agrega un fragmento SQL (`p.price >= %s`, `p.price <= %s`) en el mismo armado dinámico que el resto de filtros. Si ambos vienen informados y `min_price > max_price`, la API responde `400` antes de consultar la base.
+
 ### Categorías y stock
 
 Las categorías y el stock se gestionan en tablas separadas (`categories`, `product_stock`). La categoría "Otros" se inserta automáticamente al inicializar la base de datos y no puede eliminarse. Los productos sin categoría explícita se asignan a "Otros".
 
-### Habilitación de productos
+### Habilitación y visibilidad en catálogo
 
-Los productos tienen un campo `enabled` (booleano, `true` por defecto). Un producto deshabilitado no aparece en ningún resultado del catálogo (`GET /products`), independientemente de los filtros aplicados. Sin embargo, `GET /products/{id}` sigue devolviendo el producto con `enabled: false` para que el frontend pueda mostrar el mensaje correspondiente ("producto no disponible"). La habilitación y deshabilitación se gestiona mediante `PATCH /products/{id}/enabled`.
+Cada producto tiene dos banderas booleanas (por defecto `true`):
+
+- **`seller_enabled`:** lo controla el vendedor con `PATCH /products/{id}/seller-enabled` (columna `enabled` en PostgreSQL).
+- **`admin_enabled`:** lo controla la administración con `PATCH /products/{id}/admin-enabled`.
+
+Solo si **ambas** son `true` el producto es visible en el catálogo público (`GET /products` sin `seller_id`, o con `catalog_visibility=true`). Con `seller_id` y sin query `catalog_visibility`, el listado incluye todos los productos de ese vendedor para armar paneles de gestión.
+
+`GET /products/{id}` sigue devolviendo el recurso con ambos flags para que el frontend pueda distinguir motivos de indisponibilidad.
 
 ### Git
 

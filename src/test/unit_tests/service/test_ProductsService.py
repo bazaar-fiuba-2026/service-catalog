@@ -186,43 +186,66 @@ class TestProductsService:
         assert f"Product with id {product_id} not found" in str(exc_info.value)
         products_service.repository.delete_by_id.assert_called_once_with(product_id)
 
-    def test_enable_product_ok(self, products_service, sample_product):
+    def test_set_product_seller_enabled_ok(self, products_service, sample_product):
         product_id = 1
-        sample_product.enabled = True
-        products_service.repository.toggle_enabled.return_value = sample_product
+        sample_product.seller_enabled = True
+        sample_product.admin_enabled = True
+        products_service.repository.get_by_id.return_value = sample_product
+        products_service.repository.toggle_seller_enabled.return_value = sample_product
 
-        result = products_service.enable_product(product_id, True)
+        result = products_service.set_product_seller_enabled(product_id, True)
 
         assert result == sample_product
-        assert result.enabled is True
-        products_service.repository.toggle_enabled.assert_called_once_with(
+        assert result.seller_enabled is True
+        products_service.repository.get_by_id.assert_called_once_with(product_id)
+        products_service.repository.toggle_seller_enabled.assert_called_once_with(
             product_id, True
         )
 
-    def test_disable_product_ok(self, products_service, sample_product):
+    def test_set_product_seller_disabled_ok(self, products_service, sample_product):
         product_id = 1
-        sample_product.enabled = False
-        products_service.repository.toggle_enabled.return_value = sample_product
+        sample_product.seller_enabled = False
+        sample_product.admin_enabled = True
+        products_service.repository.get_by_id.return_value = sample_product
+        products_service.repository.toggle_seller_enabled.return_value = sample_product
 
-        result = products_service.enable_product(product_id, False)
+        result = products_service.set_product_seller_enabled(product_id, False)
 
         assert result == sample_product
-        assert result.enabled is False
-        products_service.repository.toggle_enabled.assert_called_once_with(
+        assert result.seller_enabled is False
+        products_service.repository.get_by_id.assert_called_once_with(product_id)
+        products_service.repository.toggle_seller_enabled.assert_called_once_with(
             product_id, False
         )
 
-    def test_enable_product_not_found_raises_not_found_error(self, products_service):
+    def test_set_product_seller_enabled_not_found_raises_not_found_error(
+        self, products_service
+    ):
         product_id = 999
-        products_service.repository.toggle_enabled.return_value = None
+        products_service.repository.get_by_id.return_value = None
 
         with pytest.raises(NotFoundError) as exc_info:
-            products_service.enable_product(product_id, True)
+            products_service.set_product_seller_enabled(product_id, True)
 
         assert f"Product with id {product_id} not found" in str(exc_info.value)
-        products_service.repository.toggle_enabled.assert_called_once_with(
-            product_id, True
+        products_service.repository.get_by_id.assert_called_once_with(product_id)
+        products_service.repository.toggle_seller_enabled.assert_not_called()
+
+    def test_set_product_seller_enabled_when_admin_disabled_raises_bad_request(
+        self, products_service, sample_product
+    ):
+        from src.main.errors_middleware.exceptions.BadRequestException import (
+            BadRequestException,
         )
+
+        sample_product.admin_enabled = False
+        sample_product.seller_enabled = False
+        products_service.repository.get_by_id.return_value = sample_product
+
+        with pytest.raises(BadRequestException):
+            products_service.set_product_seller_enabled(1, True)
+
+        products_service.repository.toggle_seller_enabled.assert_not_called()
 
     def test_get_filtered_products_passes_sort_params_to_repository(
         self, products_service
@@ -246,3 +269,41 @@ class TestProductsService:
         call_kwargs = products_service.repository.get_filtered.call_args.kwargs
         assert call_kwargs["sort_by"] == "created_at"
         assert call_kwargs["sort_order"] == "DESC"
+
+    def test_get_filtered_products_passes_price_range_to_repository(
+        self, products_service
+    ):
+        products_service.repository.get_filtered.return_value = ([], 0)
+
+        products_service.get_filtered_products(min_price=10.5, max_price=99.0)
+
+        call_kwargs = products_service.repository.get_filtered.call_args.kwargs
+        assert call_kwargs["min_price"] == 10.5
+        assert call_kwargs["max_price"] == 99.0
+
+    def test_get_filtered_products_passes_catalog_visibility_to_repository(
+        self, products_service
+    ):
+        products_service.repository.get_filtered.return_value = ([], 0)
+
+        products_service.get_filtered_products(catalog_visibility=False)
+
+        call_kwargs = products_service.repository.get_filtered.call_args.kwargs
+        assert call_kwargs["catalog_visibility"] is False
+
+    def test_set_product_admin_enabled_ok(self, products_service, sample_product):
+        sample_product.admin_enabled = False
+        products_service.repository.toggle_admin_enabled.return_value = sample_product
+
+        result = products_service.set_product_admin_enabled(1, False)
+
+        assert result.admin_enabled is False
+        products_service.repository.toggle_admin_enabled.assert_called_once_with(
+            1, False
+        )
+
+    def test_set_product_admin_enabled_not_found(self, products_service):
+        products_service.repository.toggle_admin_enabled.return_value = None
+
+        with pytest.raises(NotFoundError):
+            products_service.set_product_admin_enabled(999, False)

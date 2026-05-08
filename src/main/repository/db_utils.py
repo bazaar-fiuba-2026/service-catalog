@@ -78,6 +78,11 @@ def init_database():
             "ALTER TABLE products ADD COLUMN IF NOT EXISTS enabled BOOLEAN NOT NULL DEFAULT TRUE"
         )
 
+        logger.info("Migrating products columns (admin_enabled)")
+        cur.execute(
+            "ALTER TABLE products ADD COLUMN IF NOT EXISTS admin_enabled BOOLEAN NOT NULL DEFAULT TRUE"
+        )
+
         logger.info("Creating product_stock table")
         cur.execute(load_query(QUERY_CREATE_TABLE_STOCK, STOCK_QUERIES_SUBDIRECTORY))
 

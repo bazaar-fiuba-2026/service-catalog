@@ -6,6 +6,7 @@ from src.main.controller.model.product.request.UpdateProductRequest import (
 from src.main.controller.model.product.request.ProductsRequestValidator import (
     validate_create_product,
     validate_update_product,
+    validate_price_range,
 )
 from src.main.errors_middleware.exceptions.BadRequestException import (
     BadRequestException,
@@ -90,3 +91,22 @@ class TestValidateUpdateProduct:
     def test_whitespace_description_raises(self):
         with pytest.raises(BadRequestException):
             validate_update_product(make_update_request(description="   "))
+
+
+class TestValidatePriceRange:
+    def test_both_none_ok(self):
+        validate_price_range(None, None)
+
+    def test_only_min_ok(self):
+        validate_price_range(10.0, None)
+
+    def test_only_max_ok(self):
+        validate_price_range(None, 99.99)
+
+    def test_min_equal_max_ok(self):
+        validate_price_range(50.0, 50.0)
+
+    def test_min_greater_than_max_raises(self):
+        with pytest.raises(BadRequestException) as exc:
+            validate_price_range(200.0, 100.0)
+        assert "min_price" in str(exc.value).lower()
