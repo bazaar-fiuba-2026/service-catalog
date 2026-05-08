@@ -738,6 +738,61 @@ class TestProductsFilteringIntegration:
         assert response.status_code == 200
         assert response.json()["data"] == []
 
+    def test_filter_by_min_price(self, client: TestClient):
+        self._setup_products(client)
+
+        response = client.get("/products?min_price=100")
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 1
+        assert data[0]["title"] == "Monitor 4K"
+        assert data[0]["price"] == 450.0
+
+    def test_filter_by_max_price(self, client: TestClient):
+        self._setup_products(client)
+
+        response = client.get("/products?max_price=50")
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 1
+        assert data[0]["title"] == "Cargador generico"
+        assert data[0]["price"] == 12.99
+
+    def test_filter_by_price_range(self, client: TestClient):
+        self._setup_products(client)
+
+        response = client.get("/products?min_price=50&max_price=100")
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 1
+        assert data[0]["title"] == "Teclado mecanico"
+        assert data[0]["price"] == 80.0
+
+    def test_filter_by_price_range_invalid_returns_400(self, client: TestClient):
+        self._setup_products(client)
+
+        response = client.get("/products?min_price=200&max_price=100")
+        assert response.status_code == 400
+
+    def test_filter_search_and_price_range_combined(self, client: TestClient):
+        self._setup_products(client)
+
+        response = client.get("/products?search=teclado&min_price=50&max_price=100")
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 1
+        assert data[0]["title"] == "Teclado mecanico"
+
+    def test_filter_by_ids_ignores_price_range(self, client: TestClient):
+        setup = self._setup_products(client)
+        ids = f"{setup['p3']['id']}"
+
+        response = client.get(f"/products?ids={ids}&min_price=999999")
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert len(data) == 1
+        assert data[0]["id"] == setup["p3"]["id"]
+
     def test_search_is_accent_insensitive(self, client: TestClient):
         client.post(
             "/products",

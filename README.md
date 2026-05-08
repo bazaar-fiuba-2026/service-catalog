@@ -150,10 +150,12 @@ Soporta filtros opcionales mediante query params. Si no se pasan filtros, devuel
 | `page`                | integer | `1`          | Número de página (≥ 1)                                                                          |
 | `page_size`           | integer | `20`         | Productos por página (1–100)                                                                    |
 | `ids`                 | string  | —            | Lista de IDs separados por coma (ej: `1,2,3`). Ignora los demás filtros salvo paginación       |
+| `min_price`           | float   | —            | Si se envía, solo productos con `price >= min_price` (≥ 0).                                     |
+| `max_price`           | float   | —            | Si se envía, solo productos con `price <= max_price` (> 0).                                     |
 | `order_by_field`      | string  | `created_at` | Campo de orden: `created_at` o `price`                                                          |
 | `order_by_direction`  | string  | `DESC`       | Dirección: `ASC` o `DESC` (mayúsculas). Junto con `price`: más baratos primero (`ASC`) o más caros primero (`DESC`) |
 
-> **Nota:** Los productos deshabilitados (`enabled: false`) nunca aparecen en el catálogo, independientemente de los filtros aplicados. Los parámetros `search`, `category_id`, `seller_id` e `in_stock` se combinan con `AND`. El parámetro `ids` tiene prioridad y anula `search`, `category_id`, `seller_id` e `in_stock`.
+> **Nota:** Los productos deshabilitados (`enabled: false`) nunca aparecen en el catálogo, independientemente de los filtros aplicados. Los parámetros `search`, `category_id`, `seller_id`, `min_price`, `max_price` e `in_stock` se combinan con `AND`. El parámetro `ids` tiene prioridad y anula `search`, `category_id`, `seller_id`, `min_price`, `max_price` e `in_stock`.
 
 **Response `200 OK`**
 
@@ -194,11 +196,13 @@ Si no hay productos que coincidan, `data` es `[]` y `pagination.total` es `0`.
 
 La respuesta siempre incluye `order_by`, reflejando el criterio aplicado a esa respuesta (valores por defecto o los enviados en query).
 
-**Errores (ordenamiento)**
+**Errores (ordenamiento y precio)**
 
 | Status | Descripción                                                                 |
 |--------|-------------------------------------------------------------------------------|
 | `400`  | `order_by_field` no es `created_at` ni `price`, o `order_by_direction` no es `ASC` ni `DESC` |
+| `400`  | `min_price` mayor que `max_price` cuando ambos están presentes                |
+| `400`  | `min_price` negativo o `max_price` menor o igual a 0 (query params fuera de rango; mismo formato RFC 7807 que el resto de errores de validación) |
 
 ---
 
@@ -213,6 +217,9 @@ El listado `GET /products` ordena **toda la consulta filtrada** antes de paginar
 | Más baratos primero              | `order_by_field=price&order_by_direction=ASC` |
 | Más caros primero                | `order_by_field=price&order_by_direction=DESC` |
 | Mismo criterio con filtros       | `GET /products?category_id=2&order_by_field=price&order_by_direction=ASC` |
+| Solo precio ≥ X                  | `GET /products?min_price=100` |
+| Solo precio ≤ Y                  | `GET /products?max_price=500` |
+| Rango cerrado                    | `GET /products?min_price=10&max_price=99.99` |
 
 Los valores de dirección deben enviarse en **mayúsculas** (`ASC`, `DESC`).
 
@@ -756,6 +763,10 @@ El campo `stock` es requerido al crear un producto y debe ser > 0. Un producto p
 ### Ordenamiento del catálogo
 
 Solo se permiten `order_by_field` ∈ `{created_at, price}` y `order_by_direction` ∈ `{ASC, DESC}` (validación en capa controller). El repositorio arma un `ORDER BY p.<campo> <dirección>` sobre la misma query base del catálogo; valores inválidos no llegan a SQL y responden `400`.
+
+### Filtro por rango de precio
+
+`min_price` y `max_price` son opcionales; cada uno agrega un fragmento SQL (`p.price >= %s`, `p.price <= %s`) en el mismo armado dinámico que el resto de filtros. Si ambos vienen informados y `min_price > max_price`, la API responde `400` antes de consultar la base.
 
 ### Categorías y stock
 

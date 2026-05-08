@@ -20,6 +20,7 @@ from src.main.controller.model.product.request.ProductsRequestValidator import (
     validate_create_product,
     validate_update_product,
     validate_sorting_params,
+    validate_price_range,
 )
 from src.main.service.ProductsService import ProductsService
 
@@ -51,9 +52,12 @@ def get_all_products(
     in_stock: Optional[bool] = Query(None),
     order_by_field: str = Query("created_at"),
     order_by_direction: str = Query("DESC"),
+    min_price: Optional[float] = Query(None, ge=0),
+    max_price: Optional[float] = Query(None, gt=0),
     products_service: ProductsService = Depends(get_products_service),
 ):
     validate_sorting_params(order_by_field, order_by_direction)
+    validate_price_range(min_price, max_price)
 
     products, total = products_service.get_filtered_products(
         search=search,
@@ -65,6 +69,8 @@ def get_all_products(
         in_stock=in_stock if in_stock is not None else True,
         sort_by=order_by_field,
         sort_order=order_by_direction,
+        min_price=min_price,
+        max_price=max_price,
     )
     return ProductListDataResponse(
         data=[ProductResponse.from_(p) for p in products],

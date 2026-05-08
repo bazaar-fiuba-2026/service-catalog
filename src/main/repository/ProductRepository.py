@@ -23,6 +23,8 @@ from src.main.utils.constants import (
     QUERY_GET_PRODUCTS_FILTERED_BASE,
     QUERY_FILTER_BY_IDS,
     QUERY_FILTER_BY_SEARCH,
+    QUERY_FILTER_BY_MIN_PRICE,
+    QUERY_FILTER_BY_MAX_PRICE,
     QUERY_FILTER_BY_CATEGORY,
     QUERY_FILTER_IN_STOCK,
     QUERY_LIMIT_RESULTS,
@@ -91,6 +93,8 @@ class ProductRepository:
         in_stock: bool = False,
         sort_by: str = "created_at",
         sort_order: str = "DESC",
+        min_price: float = None,
+        max_price: float = None,
     ) -> tuple[list[Product], int]:
         def fragment(name):
             return load_query(name, PRODUCT_QUERIES_SUBDIRECTORY).strip()
@@ -120,6 +124,12 @@ class ProductRepository:
             if category_id is not None:
                 conditions.append(fragment(QUERY_FILTER_BY_CATEGORY))
                 params.append(category_id)
+            if min_price is not None:
+                conditions.append(fragment(QUERY_FILTER_BY_MIN_PRICE))
+                params.append(min_price)
+            if max_price is not None:
+                conditions.append(fragment(QUERY_FILTER_BY_MAX_PRICE))
+                params.append(max_price)
             if in_stock:
                 conditions.append(fragment(QUERY_FILTER_IN_STOCK))
 

@@ -48,3 +48,11 @@ def validate_sorting_params(sort_by: str, sort_order: str) -> None:
         raise BadRequestException(
             f"Invalid sort_order. Must be one of: {valid_sort_orders}"
         )
+
+
+def validate_price_range(
+    min_price: float | None, max_price: float | None
+) -> None:
+    """Validate optional price range query params."""
+    if min_price is not None and max_price is not None and min_price > max_price:
+        raise BadRequestException("min_price cannot be greater than max_price")

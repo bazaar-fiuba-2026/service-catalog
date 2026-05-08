@@ -246,3 +246,14 @@ class TestProductsService:
         call_kwargs = products_service.repository.get_filtered.call_args.kwargs
         assert call_kwargs["sort_by"] == "created_at"
         assert call_kwargs["sort_order"] == "DESC"
+
+    def test_get_filtered_products_passes_price_range_to_repository(
+        self, products_service
+    ):
+        products_service.repository.get_filtered.return_value = ([], 0)
+
+        products_service.get_filtered_products(min_price=10.5, max_price=99.0)
+
+        call_kwargs = products_service.repository.get_filtered.call_args.kwargs
+        assert call_kwargs["min_price"] == 10.5
+        assert call_kwargs["max_price"] == 99.0

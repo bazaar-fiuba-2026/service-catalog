@@ -70,6 +70,8 @@ class ProductsService:
         in_stock: bool = False,
         sort_by: str = "created_at",
         sort_order: str = "DESC",
+        min_price: float = None,
+        max_price: float = None,
     ) -> tuple[list[Product], int]:
         return self.repository.get_filtered(
             search=search,
@@ -81,6 +83,8 @@ class ProductsService:
             in_stock=in_stock,
             sort_by=sort_by,
             sort_order=sort_order,
+            min_price=min_price,
+            max_price=max_price,
         )
 
     def get_product_by_id(self, product_id: int) -> Product:
