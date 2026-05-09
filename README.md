@@ -710,7 +710,7 @@ PATCH /products/{id}/stock
 |--------|----------------------------------------------------------------------|
 | `400`  | `operation` no es `"increase"` ni `"decrease"`                      |
 | `400`  | `amount` no es un entero positivo                                    |
-| `400`  | La operación `"decrease"` resultaría en stock negativo               |
+| `409`  | No hay stock suficiente para `"decrease"` (incluye competencia concurrente por la última unidad) |
 | `404`  | No existe un registro de stock para ese producto                     |
 
 ---
