@@ -4,6 +4,9 @@ from datetime import datetime
 
 from src.main.utils.round_helper import round_up_2
 from src.main.service.model.Product import Product
+from src.main.controller.model.product.response.ProductImageItemResponse import (
+    ProductImageItemResponse,
+)
 
 
 class CategoryInProductResponse(BaseModel):
@@ -17,7 +20,7 @@ class ProductResponse(BaseModel):
     title: str
     description: str
     price: float = Field(..., json_schema_extra={"example": 0.01})
-    image_url: Optional[str]
+    images: list[ProductImageItemResponse]
     category: Optional[CategoryInProductResponse]
     stock: Optional[int]
     seller_enabled: bool
@@ -38,7 +41,7 @@ class ProductResponse(BaseModel):
             title=product.title,
             description=product.description,
             price=round_up_2(product.price),
-            image_url=product.image_url,
+            images=[ProductImageItemResponse.from_(im) for im in product.images],
             category=category,
             stock=product.stock,
             seller_enabled=product.seller_enabled,

@@ -82,7 +82,6 @@ POST /products
   "title": "iPhone 15",
   "description": "Smartphone Apple último modelo",
   "price": 999.00,
-  "image_url": "https://example.com/iphone15.jpg",
   "category_id": 2,
   "stock": 50
 }
@@ -94,7 +93,6 @@ POST /products
 | `title`       | string  | sí        | Nombre del producto. No puede estar vacío                          |
 | `description` | string  | sí        | Descripción del producto. No puede estar vacía                     |
 | `price`       | float   | sí        | Precio del producto. Debe ser mayor a 0. Se redondea hacia arriba  |
-| `image_url`   | string  | no        | URL de la imagen del producto                                      |
 | `category_id` | integer | no        | ID de la categoría. Si se omite, se asigna la categoría "Otros"    |
 | `stock`       | integer | sí        | Cantidad inicial en stock. Debe ser > 0 (entero positivo)          |
 
@@ -108,7 +106,7 @@ POST /products
     "title": "iPhone 15",
     "description": "Smartphone Apple último modelo",
     "price": 999.00,
-    "image_url": "https://example.com/iphone15.jpg",
+    "images": [],
     "category": {
       "id": 2,
       "name": "Electrónica"
@@ -124,11 +122,13 @@ POST /products
 
 > Los campos `seller_enabled` y `admin_enabled` se establecen en `true` automáticamente al crear un producto. En base de datos la columna del vendedor sigue llamándose `enabled` (`p.enabled`); en la API se expone como `seller_enabled` para distinguirla de `admin_enabled`.
 
+> Las imágenes se cargan con `PATCH /products/{id}/image` (multipart). Si el producto aún no tiene imágenes, la **primera** subida en ese `PATCH` queda como primaria (`is_primary: true`) y **no se puede eliminar** con `DELETE /products/{id}/images/{image_id}`. La variable de entorno `MAX_PRODUCT_IMAGES` (por defecto `5`) limita el número total de imágenes por producto.
+
 **Errores**
 
 | Status | Descripción                                                                          |
 |--------|--------------------------------------------------------------------------------------|
-| `400`  | `price` ≤ 0, `title` vacío, `description` vacía, `seller_id` vacío, `stock` ≤ 0       |
+| `400`  | `price` ≤ 0, `title` vacío, `description` vacía, `seller_id` vacío, `stock` ≤ 0      |
 | `400`  | `category_id` no existe                                                              |
 
 ---
@@ -183,7 +183,13 @@ Un producto es **visible en el catálogo público** solo si `seller_enabled` y `
       "title": "iPhone 15",
       "description": "Smartphone Apple último modelo",
       "price": 999.00,
-      "image_url": "https://example.com/iphone15.jpg",
+      "images": [
+        {
+          "id": 1,
+          "url": "https://example.com/iphone15.jpg",
+          "is_primary": true
+        }
+      ],
       "category": {
         "id": 2,
         "name": "Electrónica"
@@ -263,7 +269,13 @@ GET /products/{id}
     "title": "iPhone 15",
     "description": "Smartphone Apple último modelo",
     "price": 999.00,
-    "image_url": "https://example.com/iphone15.jpg",
+    "images": [
+      {
+        "id": 1,
+        "url": "https://example.com/iphone15.jpg",
+        "is_primary": true
+      }
+    ],
     "category": {
       "id": 2,
       "name": "Electrónica"
@@ -306,7 +318,6 @@ PUT /products/{id}
   "title": "iPhone 15 Pro",
   "description": "Versión Pro con titanio",
   "price": 1199.00,
-  "image_url": "https://example.com/iphone15pro.jpg",
   "category_id": 2
 }
 ```
@@ -316,7 +327,6 @@ PUT /products/{id}
 | `title`       | string  | sí        | Nuevo nombre del producto. No puede estar vacío                          |
 | `description` | string  | sí        | Nueva descripción. No puede estar vacía                                  |
 | `price`       | float   | sí        | Nuevo precio. Debe ser mayor a 0                                         |
-| `image_url`   | string  | no        | Nueva URL de imagen. Si se omite, conserva la URL existente              |
 | `category_id` | integer | no        | Nueva categoría. Si se omite, conserva la categoría existente            |
 
 **Response `200 OK`**
@@ -329,7 +339,13 @@ PUT /products/{id}
     "title": "iPhone 15 Pro",
     "description": "Versión Pro con titanio",
     "price": 1199.00,
-    "image_url": "https://example.com/iphone15pro.jpg",
+    "images": [
+      {
+        "id": 1,
+        "url": "https://example.com/iphone15.jpg",
+        "is_primary": true
+      }
+    ],
     "category": {
       "id": 2,
       "name": "Electrónica"
@@ -393,7 +409,13 @@ Devuelve el producto actualizado con el nuevo valor de `seller_enabled` (y `admi
     "title": "iPhone 15",
     "description": "Smartphone Apple último modelo",
     "price": 999.00,
-    "image_url": "https://example.com/iphone15.jpg",
+    "images": [
+      {
+        "id": 1,
+        "url": "https://example.com/iphone15.jpg",
+        "is_primary": true
+      }
+    ],
     "category": {
       "id": 2,
       "name": "Electrónica"
@@ -446,13 +468,13 @@ Controla el flag **`admin_enabled`**. Cuando es `false`, el producto deja de ser
 
 ---
 
-#### Actualizar imagen del producto
+#### Subir imágenes adicionales (archivos)
 
 ```
 PATCH /products/{id}/image
 ```
 
-Sube una imagen al storage de Supabase y actualiza el campo `image_url` del producto. El request debe enviarse como `multipart/form-data` (no JSON).
+Sube **uno o varios** archivos al storage de Supabase y los registra en `product_images`. Si el producto **no tenía** imágenes, la **primera** parte `files` del request queda como imagen primaria (`is_primary: true`); el resto del mismo request y los de `PATCH` posteriores quedan como no primarias. El request debe enviarse como `multipart/form-data` (no JSON). Repetí el mismo nombre de campo `files` por cada archivo (por ejemplo varias partes `files` en el mismo request).
 
 **Path params**
 
@@ -462,20 +484,42 @@ Sube una imagen al storage de Supabase y actualiza el campo `image_url` del prod
 
 **Form data**
 
-| Campo  | Tipo | Requerido | Descripción          |
-|--------|------|-----------|----------------------|
-| `file` | file | sí        | Archivo de imagen    |
+| Campo   | Tipo | Requerido | Descripción |
+|---------|------|-----------|-------------|
+| `files` | file | sí (≥ 1)  | Uno o más archivos de imagen |
 
 **Response `200 OK`**
 
-Devuelve el producto actualizado con la nueva `image_url` apuntando al storage de Supabase.
+Devuelve el producto completo actualizado con la lista `images` actualizada. No puede superarse el tope `MAX_PRODUCT_IMAGES` en total.
 
 **Errores**
 
-| Status | Descripción                          |
-|--------|--------------------------------------|
-| `404`  | No existe un producto con ese ID     |
-| `500`  | Error al subir la imagen a Supabase  |
+| Status | Descripción |
+|--------|-------------|
+| `400`  | Sin archivos, o superar `MAX_PRODUCT_IMAGES` |
+| `404`  | No existe un producto con ese ID |
+| `500`  | Error al subir a Supabase |
+
+---
+
+#### Eliminar imagen (no primaria)
+
+```
+DELETE /products/{id}/images/{image_id}
+```
+
+Elimina una imagen por su `id` (el devuelto en `GET` o tras un `PATCH` de subida). La imagen **principal** (`is_primary: true`) no se puede borrar; la API responde `400`.
+
+**Response `204 No Content`**
+
+Sin cuerpo.
+
+**Errores**
+
+| Status | Descripción |
+|--------|----------------|
+| `400`  | Se intenta borrar la imagen principal |
+| `404`  | Producto o imagen inexistente, o la imagen no pertenece al producto |
 
 ---
 
@@ -720,7 +764,7 @@ cp .env-example .env
 
 ### Configurar Supabase Storage (para subida de imágenes)
 
-El endpoint `PATCH /products/{id}/image` requiere un bucket de Supabase configurado:
+El endpoint `PATCH /products/{id}/image` (subida de uno o más archivos) requiere un bucket de Supabase configurado:
 
 1. Crear un bucket llamado `product-images` en Supabase Dashboard → Storage → New bucket, con visibilidad **pública**.
 2. Obtener las credenciales en Settings → API:
@@ -732,9 +776,12 @@ El endpoint `PATCH /products/{id}/image` requiere un bucket de Supabase configur
 SUPABASE_URL=https://<proyecto>.supabase.co
 SUPABASE_KEY=<service_role_key>
 SUPABASE_BUCKET=product-images
+MAX_PRODUCT_IMAGES=5
 ```
 
-Sin estas variables, el endpoint de imagen devuelve `500`.
+Opcional: `MAX_PRODUCT_IMAGES` limita el total de imágenes por producto (por defecto `5`).
+
+Sin las variables de Supabase, el endpoint de subida de archivo devuelve `500`.
 
 ### Levantar la aplicación
 

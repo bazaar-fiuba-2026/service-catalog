@@ -1,3 +1,4 @@
+import json
 from psycopg2.extras import RealDictCursor
 from src.main.utils.constants import (
     COL_ADMIN_ENABLED,
@@ -7,7 +8,7 @@ from src.main.utils.constants import (
     COL_DESCRIPTION,
     COL_ENABLED,
     COL_ID,
-    COL_IMAGE_URL,
+    COL_IMAGES,
     COL_PRICE,
     COL_QUANTITY,
     COL_SELLER_ID,
@@ -15,7 +16,9 @@ from src.main.utils.constants import (
     COL_UPDATED_AT,
     PRODUCT_QUERIES_SUBDIRECTORY,
     QUERY_CREATE_PRODUCT,
+    QUERY_COUNT_PRODUCT_IMAGES,
     QUERY_DELETE_PRODUCT,
+    QUERY_DELETE_PRODUCT_IMAGE,
     QUERY_FILTER_BY_CATALOG_VISIBLE,
     QUERY_FILTER_BY_NOT_CATALOG_VISIBLE,
     QUERY_FILTER_BY_SELLER,
@@ -35,10 +38,31 @@ from src.main.utils.constants import (
     QUERY_TOGGLE_PRODUCT_ENABLED_FALSE,
     QUERY_TOGGLE_PRODUCT_ADMIN_ENABLED,
     QUERY_UPDATE_PRODUCT,
-    QUERY_UPDATE_PRODUCT_IMAGE,
+    QUERY_INSERT_PRODUCT_IMAGE,
 )
 from src.main.service.model.Product import Product
+from src.main.service.model.ProductImage import ProductImage
 from src.main.repository.db_utils import get_db_connection, load_query
+
+
+def _parse_row_images(row) -> list[ProductImage]:
+    raw = row.get(COL_IMAGES)
+    if raw is None:
+        return []
+    if isinstance(raw, bytes):
+        raw = json.loads(raw.decode())
+    elif isinstance(raw, str):
+        raw = json.loads(raw)
+    if not raw:
+        return []
+    return [
+        ProductImage(
+            id=int(item["id"]),
+            url=str(item["url"]),
+            is_primary=bool(item["is_primary"]),
+        )
+        for item in raw
+    ]
 
 
 class ProductRepository:
@@ -51,7 +75,7 @@ class ProductRepository:
             title=row[COL_TITLE],
             description=row[COL_DESCRIPTION],
             price=float(row[COL_PRICE]),
-            image_url=row.get(COL_IMAGE_URL),
+            images=_parse_row_images(row),
             category_id=row.get(COL_CATEGORY_ID),
             category_name=row.get(COL_CATEGORY_NAME),
             stock=row.get(COL_QUANTITY),
@@ -72,13 +96,50 @@ class ProductRepository:
                         product.title,
                         product.description,
                         product.price,
-                        product.image_url,
                         product.category_id,
                     ),
                 )
                 row = cur.fetchone()
+                product_id = row[COL_ID]
                 conn.commit()
-                return self._row_to_product(row)
+                return self.get_by_id(product_id)
+
+    def count_images(self, product_id: int) -> int:
+        q = load_query(QUERY_COUNT_PRODUCT_IMAGES, PRODUCT_QUERIES_SUBDIRECTORY)
+        with get_db_connection() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(q, (product_id,))
+                row = cur.fetchone()
+                return int(row["cnt"]) if row else 0
+
+    def append_product_images(
+        self, product_id: int, items: list[tuple[str, bool]]
+    ) -> list[ProductImage]:
+        insert_q = load_query(QUERY_INSERT_PRODUCT_IMAGE, PRODUCT_QUERIES_SUBDIRECTORY)
+        out: list[ProductImage] = []
+        with get_db_connection() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                for url, is_primary in items:
+                    cur.execute(insert_q, (product_id, url, is_primary))
+                    r = cur.fetchone()
+                    out.append(
+                        ProductImage(
+                            id=int(r["id"]),
+                            url=str(r["url"]),
+                            is_primary=bool(r["is_primary"]),
+                        )
+                    )
+                conn.commit()
+        return out
+
+    def delete_non_primary_image(self, product_id: int, image_id: int) -> bool:
+        q = load_query(QUERY_DELETE_PRODUCT_IMAGE, PRODUCT_QUERIES_SUBDIRECTORY)
+        with get_db_connection() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(q, (image_id, product_id))
+                deleted = cur.fetchone() is not None
+                conn.commit()
+        return deleted
 
     def get_all(self) -> list[Product]:
         query = load_query(QUERY_GET_ALL_PRODUCTS, PRODUCT_QUERIES_SUBDIRECTORY)
@@ -195,7 +256,6 @@ class ProductRepository:
         title: str,
         description: str,
         price: float,
-        image_url: str = None,
         category_id: int = None,
     ) -> Product | None:
         update_query = load_query(QUERY_UPDATE_PRODUCT, PRODUCT_QUERIES_SUBDIRECTORY)
@@ -203,26 +263,8 @@ class ProductRepository:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
                 cur.execute(
                     update_query,
-                    (title, description, price, image_url, category_id, product_id),
+                    (title, description, price, category_id, product_id),
                 )
-                if cur.rowcount == 0:
-                    conn.commit()
-                    return None
-                conn.commit()
-
-            with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                select_query = load_query(
-                    QUERY_GET_PRODUCT_BY_ID, PRODUCT_QUERIES_SUBDIRECTORY
-                )
-                cur.execute(select_query, (product_id,))
-                row = cur.fetchone()
-                return self._row_to_product(row) if row else None
-
-    def update_image_url(self, product_id: int, image_url: str) -> Product | None:
-        query = load_query(QUERY_UPDATE_PRODUCT_IMAGE, PRODUCT_QUERIES_SUBDIRECTORY)
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute(query, (image_url, product_id))
                 if cur.rowcount == 0:
                     conn.commit()
                     return None

@@ -100,6 +100,15 @@ def get_product_by_id(
     return ProductDataResponse(data=ProductResponse.from_(product))
 
 
+@router.delete("/{id}/images/{image_id}", status_code=204)
+def delete_product_image(
+    id: int,
+    image_id: int,
+    products_service: ProductsService = Depends(get_products_service),
+):
+    products_service.delete_product_image(id, image_id)
+
+
 @router.delete("/{id}", response_model=None, status_code=204)
 def delete_product(
     id: int, products_service: ProductsService = Depends(get_products_service)
@@ -119,18 +128,22 @@ def update_product(
 
 
 @router.patch("/{id}/image", response_model=ProductDataResponse, status_code=200)
-def update_product_image(
+def update_product_images(
     id: int,
-    file: UploadFile = File(...),
+    files: list[UploadFile] = File(...),
     products_service: ProductsService = Depends(get_products_service),
 ):
-    file_bytes = file.file.read()
-    product = products_service.update_image(
-        product_id=id,
-        file_bytes=file_bytes,
-        filename=f"{id}_{file.filename}",
-        content_type=file.content_type,
-    )
+    uploads: list[tuple[bytes, str, str | None]] = []
+    for idx, file in enumerate(files):
+        raw_name = file.filename or f"image_{idx}"
+        uploads.append(
+            (
+                file.file.read(),
+                raw_name,
+                file.content_type,
+            )
+        )
+    product = products_service.upload_product_images(id, uploads)
     return ProductDataResponse(data=ProductResponse.from_(product))
 
 

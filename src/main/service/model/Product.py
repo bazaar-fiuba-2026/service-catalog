@@ -1,6 +1,8 @@
 from datetime import datetime
 from typing import Optional
 
+from src.main.service.model.ProductImage import ProductImage
+
 
 class Product:
     """Domain model of a product."""
@@ -12,7 +14,7 @@ class Product:
         description: str,
         price: float,
         id: Optional[int] = None,
-        image_url: Optional[str] = None,
+        images: Optional[list[ProductImage]] = None,
         category_id: Optional[int] = None,
         category_name: Optional[str] = None,
         stock: Optional[int] = None,
@@ -26,7 +28,7 @@ class Product:
         self.title = title
         self.description = description
         self.price = price
-        self.image_url = image_url
+        self.images = images or []
         self.category_id = category_id
         self.category_name = category_name
         self.stock = stock

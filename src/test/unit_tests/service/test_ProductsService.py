@@ -3,6 +3,7 @@ from unittest.mock import Mock, patch
 from datetime import datetime
 from src.main.service.ProductsService import ProductsService
 from src.main.service.model.Product import Product
+from src.main.service.model.ProductImage import ProductImage
 from src.main.controller.model.product.request.ProductRequest import ProductRequest
 from src.main.controller.model.product.request.UpdateProductRequest import (
     UpdateProductRequest,
@@ -31,6 +32,9 @@ class TestProductsService:
             title="Test Product",
             description="Test Description",
             price=99.99,
+            images=[
+                ProductImage(id=1, url="https://example.com/p.jpg", is_primary=True)
+            ],
             created_at=datetime(2024, 1, 1),
             updated_at=datetime(2024, 1, 1),
         )
@@ -54,11 +58,11 @@ class TestProductsService:
 
         assert result == sample_product
         products_service.repository.create.assert_called_once()
-        call_args = products_service.repository.create.call_args[0][0]
-        assert call_args.seller_id == "seller-1"
-        assert call_args.title == "Test Product"
-        assert call_args.description == "Test Description"
-        assert call_args.price == 99.99
+        (product_arg,) = products_service.repository.create.call_args[0]
+        assert product_arg.seller_id == "seller-1"
+        assert product_arg.title == "Test Product"
+        assert product_arg.description == "Test Description"
+        assert product_arg.price == 99.99
 
     def test_create_product_with_zero_stock_raises_bad_request(self, products_service):
         from src.main.errors_middleware.exceptions.BadRequestException import (
@@ -101,6 +105,7 @@ class TestProductsService:
                 title=f"Product {i}",
                 description=f"Iteration {i}",
                 price=10.0,
+                images=[],
             )
             for i in range(1000)
         ]
@@ -139,6 +144,7 @@ class TestProductsService:
             title=rq.title,
             description=rq.description,
             price=rq.price,
+            images=sample_product.images,
             created_at=sample_product.created_at,
             updated_at=datetime(2024, 1, 2),
         )
@@ -152,7 +158,6 @@ class TestProductsService:
             title=rq.title,
             description=rq.description,
             price=rq.price,
-            image_url=None,
             category_id=None,
         )
 

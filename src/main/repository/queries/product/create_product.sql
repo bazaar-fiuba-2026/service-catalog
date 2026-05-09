@@ -1,6 +1,6 @@
 WITH new_product AS (
     INSERT INTO products (seller_id, title, description, price, image_url, category_id)
-    VALUES (%s, %s, %s, %s, %s, %s)
+    VALUES (%s, %s, %s, %s, NULL, %s)
     RETURNING id, seller_id, title, description, price, image_url, category_id,
               enabled, admin_enabled, created_at, updated_at
 )

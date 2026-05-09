@@ -1,6 +1,6 @@
 from typing import Optional, Union
 
-from pydantic import BaseModel, StrictInt, Field
+from pydantic import BaseModel
 from pydantic.functional_validators import field_validator
 from src.main.errors_middleware.exceptions.BadRequestException import (
     BadRequestException,
@@ -14,7 +14,6 @@ class ProductRequest(BaseModel):
     title: str
     description: str
     price: Union[float, int]
-    image_url: Optional[str] = None
     category_id: Optional[int] = None
     stock: int
 
