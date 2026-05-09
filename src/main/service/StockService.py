@@ -5,6 +5,7 @@ from src.main.errors_middleware.exceptions.BadRequestException import (
     BadRequestException,
 )
 from src.main.errors_middleware.exceptions.NotFoundException import NotFoundError
+from src.main.errors_middleware.exceptions.ConflictException import ConflictException
 
 
 class StockService:
@@ -34,19 +35,17 @@ class StockService:
             raise BadRequestException("Operation must be 'increase' or 'decrease'")
         if not isinstance(amount, int) or isinstance(amount, bool) or amount <= 0:
             raise BadRequestException("Amount must be a positive integer")
-        stock = self.repository.get_by_product_id(product_id)
-        if stock is None:
-            raise NotFoundError(f"Stock record for product {product_id} not found")
         if operation == "increase":
-            new_quantity = stock.quantity + amount
-        else:
-            new_quantity = stock.quantity - amount
-            if new_quantity < 0:
-                raise BadRequestException(
-                    f"Cannot decrease stock by {amount}: current quantity is {stock.quantity}"
-                )
-        updated = self.repository.update(product_id, new_quantity)
-        return updated
+            updated = self.repository.adjust_increase(product_id, amount)
+            if updated is None:
+                raise NotFoundError(f"Stock record for product {product_id} not found")
+            return updated
+        updated = self.repository.adjust_decrease(product_id, amount)
+        if updated is not None:
+            return updated
+        if self.repository.get_by_product_id(product_id) is None:
+            raise NotFoundError(f"Stock record for product {product_id} not found")
+        raise ConflictException("Insufficient stock for this operation")
 
     def delete_stock(self, product_id: int) -> None:
         logger.info(f"Deleting stock record for product_id={product_id}")

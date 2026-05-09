@@ -48,6 +48,8 @@ QUERY_CREATE_TABLE_STOCK = "create_table_product_stock.sql"
 QUERY_CREATE_STOCK = "create_stock.sql"
 QUERY_GET_STOCK_BY_PRODUCT_ID = "get_stock_by_product_id.sql"
 QUERY_UPDATE_STOCK = "update_stock.sql"
+QUERY_ADJUST_STOCK_INCREASE = "adjust_stock_increase.sql"
+QUERY_ADJUST_STOCK_DECREASE = "adjust_stock_decrease.sql"
 QUERY_DELETE_STOCK = "delete_stock.sql"
 
 COL_ID = "id"

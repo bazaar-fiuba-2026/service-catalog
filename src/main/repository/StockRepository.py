@@ -8,6 +8,8 @@ from src.main.utils.constants import (
     QUERY_DELETE_STOCK,
     QUERY_GET_STOCK_BY_PRODUCT_ID,
     QUERY_UPDATE_STOCK,
+    QUERY_ADJUST_STOCK_INCREASE,
+    QUERY_ADJUST_STOCK_DECREASE,
 )
 from src.main.service.model.Stock import Stock
 from src.main.repository.db_utils import get_db_connection, load_query
@@ -45,6 +47,24 @@ class StockRepository:
         with get_db_connection() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
                 cur.execute(query, (quantity, product_id))
+                row = cur.fetchone()
+                conn.commit()
+                return self._row_to_stock(row) if row else None
+
+    def adjust_increase(self, product_id: int, amount: int) -> Stock | None:
+        query = load_query(QUERY_ADJUST_STOCK_INCREASE, STOCK_QUERIES_SUBDIRECTORY)
+        with get_db_connection() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(query, (amount, product_id))
+                row = cur.fetchone()
+                conn.commit()
+                return self._row_to_stock(row) if row else None
+
+    def adjust_decrease(self, product_id: int, amount: int) -> Stock | None:
+        query = load_query(QUERY_ADJUST_STOCK_DECREASE, STOCK_QUERIES_SUBDIRECTORY)
+        with get_db_connection() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(query, (amount, product_id, amount))
                 row = cur.fetchone()
                 conn.commit()
                 return self._row_to_stock(row) if row else None
