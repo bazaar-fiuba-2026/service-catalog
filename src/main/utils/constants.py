@@ -1,8 +1,18 @@
+import os
+
 PRODUCT_QUERIES_SUBDIRECTORY = "product"
 CATEGORY_QUERIES_SUBDIRECTORY = "category"
 STOCK_QUERIES_SUBDIRECTORY = "stock"
 
 QUERY_CREATE_TABLE_PRODUCTS = "create_table_products.sql"
+QUERY_CREATE_TABLE_PRODUCT_IMAGES = "create_table_product_images.sql"
+QUERY_CREATE_INDEX_PRODUCT_IMAGES_PRIMARY = "create_index_product_images_primary.sql"
+QUERY_MIGRATE_LEGACY_IMAGE_URL_TO_PRODUCT_IMAGES = (
+    "migrate_legacy_image_url_to_product_images.sql"
+)
+QUERY_INSERT_PRODUCT_IMAGE = "insert_product_image.sql"
+QUERY_DELETE_PRODUCT_IMAGE = "delete_product_image.sql"
+QUERY_COUNT_PRODUCT_IMAGES = "count_product_images.sql"
 QUERY_CREATE_PRODUCT = "create_product.sql"
 QUERY_GET_ALL_PRODUCTS = "get_all_products.sql"
 QUERY_GET_PRODUCTS_FILTERED_BASE = "get_products_filtered_base.sql"
@@ -24,7 +34,6 @@ QUERY_OFFSET_RESULTS = "offset_results.sql"
 QUERY_COUNT_PRODUCTS_FILTERED_BASE = "count_products_filtered_base.sql"
 QUERY_GET_PRODUCT_BY_ID = "get_product_by_id.sql"
 QUERY_UPDATE_PRODUCT = "update_product.sql"
-QUERY_UPDATE_PRODUCT_IMAGE = "update_product_image.sql"
 QUERY_DELETE_PRODUCT = "delete_product.sql"
 
 QUERY_CREATE_TABLE_CATEGORIES = "create_table_categories.sql"
@@ -46,7 +55,7 @@ COL_SELLER_ID = "seller_id"
 COL_TITLE = "title"
 COL_DESCRIPTION = "description"
 COL_PRICE = "price"
-COL_IMAGE_URL = "image_url"
+COL_IMAGES = "images"
 COL_CATEGORY_ID = "category_id"
 COL_CATEGORY_NAME = "category_name"
 COL_CREATED_AT = "created_at"
@@ -64,3 +73,5 @@ ERROR_TYPE = "about:blank"
 ERROR_MEDIA_TYPE = "application/problem+json"
 
 DEFAULT_CATEGORY_NAME = "Otros"
+
+MAX_PRODUCT_IMAGES = int(os.getenv("MAX_PRODUCT_IMAGES", "5"))

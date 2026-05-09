@@ -16,6 +16,7 @@ services:
       - SUPABASE_URL=${SUPABASE_URL}
       - SUPABASE_KEY=${SUPABASE_KEY}
       - SUPABASE_BUCKET=${SUPABASE_BUCKET:-product-images}
+      - MAX_PRODUCT_IMAGES=${MAX_PRODUCT_IMAGES:-5}
     volumes:
       - .:/app
     ports:

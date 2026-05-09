@@ -1,3 +1,6 @@
+from io import BytesIO
+from unittest.mock import patch
+
 from fastapi.testclient import TestClient
 
 
@@ -516,25 +519,38 @@ class TestProductsNewFieldsIntegration:
         assert response.status_code == 201
         data = response.json()["data"]
         assert data["category"]["name"] == "Otros"
-        assert data["image_url"] is None
+        assert data["images"] == []
         assert data["stock"] == 5
 
-    def test_create_product_with_image_url_and_stock(self, client: TestClient):
+    def test_create_product_with_stock_ok(self, client: TestClient):
         response = client.post(
             "/products",
             json={
                 "seller_id": "seller-1",
-                "title": "Con imagen y stock",
+                "title": "Con stock",
                 "description": "Desc",
                 "price": 99.0,
-                "image_url": "https://example.com/img.jpg",
                 "stock": 10,
             },
         )
         assert response.status_code == 201
         data = response.json()["data"]
-        assert data["image_url"] == "https://example.com/img.jpg"
+        assert data["images"] == []
         assert data["stock"] == 10
+
+    def test_create_product_without_images_returns_201(self, client: TestClient):
+        response = client.post(
+            "/products",
+            json={
+                "seller_id": "seller-1",
+                "title": "Sin imagen",
+                "description": "Desc",
+                "price": 10.0,
+                "stock": 5,
+            },
+        )
+        assert response.status_code == 201
+        assert response.json()["data"]["images"] == []
 
     def test_create_product_with_invalid_category_returns_400(self, client: TestClient):
         response = client.post(
@@ -550,7 +566,7 @@ class TestProductsNewFieldsIntegration:
         )
         assert response.status_code == 400
 
-    def test_update_product_preserves_image_url_when_omitted(self, client: TestClient):
+    def test_update_product_preserves_images_when_omitted(self, client: TestClient):
         create_response = client.post(
             "/products",
             json={
@@ -559,19 +575,179 @@ class TestProductsNewFieldsIntegration:
                 "description": "Desc",
                 "price": 10.0,
                 "stock": 5,
-                "image_url": "https://example.com/img.jpg",
             },
         )
         product_id = create_response.json()["data"]["id"]
+
+        with patch(
+            "src.main.utils.storage_client.upload_image",
+            return_value="https://example.com/img.jpg",
+        ):
+            patch_r = client.patch(
+                f"/products/{product_id}/image",
+                files=[("files", ("x.png", BytesIO(b"x"), "image/png"))],
+            )
+        assert patch_r.status_code == 200
 
         update_response = client.put(
             f"/products/{product_id}",
             json={"title": "Actualizado", "description": "Desc", "price": 15.0},
         )
         assert update_response.status_code == 200
-        assert (
-            update_response.json()["data"]["image_url"] == "https://example.com/img.jpg"
+        images = update_response.json()["data"]["images"]
+        primary = next(i for i in images if i["is_primary"])
+        assert primary["url"] == "https://example.com/img.jpg"
+
+
+class TestProductImagesIntegration:
+    def test_patch_image_uploads_multiple_files_returns_updated_product(
+        self, client: TestClient
+    ):
+        create = client.post(
+            "/products",
+            json={
+                "seller_id": "seller-1",
+                "title": "Galeria",
+                "description": "Desc",
+                "price": 10.0,
+                "stock": 1,
+            },
         )
+        assert create.status_code == 201
+        pid = create.json()["data"]["id"]
+
+        files = [
+            ("files", ("a.png", BytesIO(b"fake-bytes-a"), "image/png")),
+            ("files", ("b.png", BytesIO(b"fake-bytes-b"), "image/png")),
+        ]
+        with patch(
+            "src.main.utils.storage_client.upload_image",
+            side_effect=[
+                "https://storage.example/extra-1.jpg",
+                "https://storage.example/extra-2.jpg",
+            ],
+        ):
+            patch_r = client.patch(f"/products/{pid}/image", files=files)
+
+        assert patch_r.status_code == 200
+        imgs = patch_r.json()["data"]["images"]
+        assert len(imgs) == 2
+        primary = next(i for i in imgs if i["is_primary"])
+        assert primary["url"] == "https://storage.example/extra-1.jpg"
+        extras = [i for i in imgs if not i["is_primary"]]
+        assert len(extras) == 1
+        assert extras[0]["url"] == "https://storage.example/extra-2.jpg"
+
+    def test_delete_non_primary_returns_204(self, client: TestClient):
+        create = client.post(
+            "/products",
+            json={
+                "seller_id": "seller-1",
+                "title": "Del img",
+                "description": "Desc",
+                "price": 10.0,
+                "stock": 1,
+            },
+        )
+        pid = create.json()["data"]["id"]
+        with patch(
+            "src.main.utils.storage_client.upload_image",
+            side_effect=[
+                "https://storage.example/a.jpg",
+                "https://storage.example/x.jpg",
+            ],
+        ):
+            client.patch(
+                f"/products/{pid}/image",
+                files=[
+                    ("files", ("a.png", BytesIO(b"a"), "image/png")),
+                    ("files", ("x.png", BytesIO(b"x"), "image/png")),
+                ],
+            )
+        get_before = client.get(f"/products/{pid}").json()["data"]["images"]
+        extra_id = next(i["id"] for i in get_before if not i["is_primary"])
+
+        del_r = client.delete(f"/products/{pid}/images/{extra_id}")
+        assert del_r.status_code == 204
+
+        get_r = client.get(f"/products/{pid}")
+        assert len(get_r.json()["data"]["images"]) == 1
+
+    def test_delete_primary_image_returns_400(self, client: TestClient):
+        create = client.post(
+            "/products",
+            json={
+                "seller_id": "seller-1",
+                "title": "Primary only",
+                "description": "Desc",
+                "price": 10.0,
+                "stock": 1,
+            },
+        )
+        pid = create.json()["data"]["id"]
+        with patch(
+            "src.main.utils.storage_client.upload_image",
+            return_value="https://example.com/p.jpg",
+        ):
+            client.patch(
+                f"/products/{pid}/image",
+                files=[("files", ("p.png", BytesIO(b"p"), "image/png"))],
+            )
+        primary_id = next(
+            i["id"]
+            for i in client.get(f"/products/{pid}").json()["data"]["images"]
+            if i["is_primary"]
+        )
+
+        del_r = client.delete(f"/products/{pid}/images/{primary_id}")
+        assert del_r.status_code == 400
+
+    def test_delete_unknown_image_id_returns_404(self, client: TestClient):
+        create = client.post(
+            "/products",
+            json={
+                "seller_id": "seller-1",
+                "title": "X",
+                "description": "Desc",
+                "price": 10.0,
+                "stock": 1,
+            },
+        )
+        pid = create.json()["data"]["id"]
+        del_r = client.delete(f"/products/{pid}/images/999999")
+        assert del_r.status_code == 404
+
+    def test_add_images_beyond_max_returns_400(self, client: TestClient):
+        create = client.post(
+            "/products",
+            json={
+                "seller_id": "seller-1",
+                "title": "Max",
+                "description": "Desc",
+                "price": 10.0,
+                "stock": 1,
+            },
+        )
+        pid = create.json()["data"]["id"]
+        five_files = [
+            ("files", (f"e{i}.png", BytesIO(bytes([i])), "image/png")) for i in range(5)
+        ]
+        with patch(
+            "src.main.utils.storage_client.upload_image",
+            side_effect=[f"https://storage.example/e{i}.jpg" for i in range(5)],
+        ):
+            r5 = client.patch(f"/products/{pid}/image", files=five_files)
+        assert r5.status_code == 200
+
+        with patch(
+            "src.main.utils.storage_client.upload_image",
+            return_value="https://storage.example/too-many.jpg",
+        ):
+            bad = client.patch(
+                f"/products/{pid}/image",
+                files=[("files", ("z.png", BytesIO(b"z"), "image/png"))],
+            )
+        assert bad.status_code == 400
 
 
 class TestProductsFilteringIntegration:

@@ -7,6 +7,9 @@ from src.main.utils.constants import (
     PRODUCT_QUERIES_SUBDIRECTORY,
     QUERY_CREATE_TABLE_CATEGORIES,
     QUERY_CREATE_TABLE_PRODUCTS,
+    QUERY_CREATE_TABLE_PRODUCT_IMAGES,
+    QUERY_CREATE_INDEX_PRODUCT_IMAGES_PRIMARY,
+    QUERY_MIGRATE_LEGACY_IMAGE_URL_TO_PRODUCT_IMAGES,
     STOCK_QUERIES_SUBDIRECTORY,
     QUERY_CREATE_TABLE_STOCK,
     DEFAULT_CATEGORY_NAME,
@@ -72,6 +75,23 @@ def init_database():
             (DEFAULT_CATEGORY_NAME,),
         )
         cur.execute("ALTER TABLE products ALTER COLUMN category_id SET NOT NULL")
+
+        logger.info("Creating product_images table")
+        cur.execute(
+            load_query(QUERY_CREATE_TABLE_PRODUCT_IMAGES, PRODUCT_QUERIES_SUBDIRECTORY)
+        )
+        cur.execute(
+            load_query(
+                QUERY_CREATE_INDEX_PRODUCT_IMAGES_PRIMARY,
+                PRODUCT_QUERIES_SUBDIRECTORY,
+            )
+        )
+        cur.execute(
+            load_query(
+                QUERY_MIGRATE_LEGACY_IMAGE_URL_TO_PRODUCT_IMAGES,
+                PRODUCT_QUERIES_SUBDIRECTORY,
+            )
+        )
 
         logger.info("Migrating products columns (enabled)")
         cur.execute(
