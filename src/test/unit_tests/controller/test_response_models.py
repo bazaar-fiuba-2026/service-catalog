@@ -1,6 +1,7 @@
 import pytest
 from datetime import datetime
 from src.main.service.model.Product import Product
+from src.main.service.model.ProductImage import ProductImage
 from src.main.controller.model.product.response.ProductResponse import ProductResponse
 from src.main.controller.model.product.response.ProductDataResponse import (
     ProductDataResponse,
@@ -21,6 +22,9 @@ class TestProductResponse:
             title="Test",
             description="Desc",
             price=5.555,
+            images=[
+                ProductImage(id=10, url="https://example.com/p.jpg", is_primary=True)
+            ],
             created_at=datetime(2024, 1, 1),
             updated_at=datetime(2024, 1, 2),
         )
@@ -33,6 +37,9 @@ class TestProductResponse:
         assert response.description == "Desc"
         assert response.seller_enabled is True
         assert response.admin_enabled is True
+        assert len(response.images) == 1
+        assert response.images[0].url == "https://example.com/p.jpg"
+        assert response.images[0].is_primary is True
         assert response.created_at == datetime(2024, 1, 1)
         assert response.updated_at == datetime(2024, 1, 2)
 
@@ -42,7 +49,12 @@ class TestProductResponse:
 
     def test_from_integer_price(self):
         product = Product(
-            id=1, seller_id="seller-1", title="T", description="D", price=7
+            id=1,
+            seller_id="seller-1",
+            title="T",
+            description="D",
+            price=7,
+            images=[ProductImage(id=1, url="https://example.com/x", is_primary=True)],
         )
         response = ProductResponse.from_(product)
         assert response.price == 7.0
@@ -51,7 +63,12 @@ class TestProductResponse:
 class TestProductDataResponse:
     def test_wraps_single_response(self):
         product = Product(
-            id=1, seller_id="seller-1", title="T", description="D", price=10.0
+            id=1,
+            seller_id="seller-1",
+            title="T",
+            description="D",
+            price=10.0,
+            images=[ProductImage(id=1, url="https://example.com/x", is_primary=True)],
         )
         inner = ProductResponse.from_(product)
         wrapper = ProductDataResponse(data=inner)
@@ -62,7 +79,14 @@ class TestProductListDataResponse:
     def test_wraps_list_of_responses(self):
         products = [
             Product(
-                id=i, seller_id="seller-1", title=f"P{i}", description="D", price=10.0
+                id=i,
+                seller_id="seller-1",
+                title=f"P{i}",
+                description="D",
+                price=10.0,
+                images=[
+                    ProductImage(id=i, url=f"https://example.com/{i}", is_primary=True)
+                ],
             )
             for i in range(1, 3)
         ]

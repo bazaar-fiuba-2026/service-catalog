@@ -13,7 +13,7 @@ from src.main.errors_middleware.exceptions.BadRequestException import (
     BadRequestException,
 )
 from src.main.errors_middleware.exceptions.NotFoundException import NotFoundError
-from src.main.utils.constants import DEFAULT_CATEGORY_NAME
+from src.main.utils.constants import DEFAULT_CATEGORY_NAME, MAX_PRODUCT_IMAGES
 from src.main.service.StockService import StockService
 
 
@@ -47,7 +47,6 @@ class ProductsService:
             title=request.title,
             description=request.description,
             price=round_up_2(float(request.price)),
-            image_url=request.image_url,
             category_id=category_id,
         )
         created = self.repository.create(product)
@@ -112,7 +111,6 @@ class ProductsService:
             title=request.title,
             description=request.description,
             price=round_up_2(float(request.price)),
-            image_url=request.image_url,
             category_id=category_id,
         )
         if product is None:
@@ -120,18 +118,57 @@ class ProductsService:
             raise NotFoundError(f"Product with id {product_id} not found")
         return product
 
-    def update_image(
-        self, product_id: int, file_bytes: bytes, filename: str, content_type: str
+    def upload_product_images(
+        self, product_id: int, uploads: list[tuple[bytes, str, str | None]]
     ) -> Product:
-        logger.info(f"Uploading image for product id={product_id}")
+        """Upload image files to storage and append rows; first file is primary if none exist."""
         from src.main.utils.storage_client import upload_image
 
+        if not uploads:
+            raise BadRequestException("At least one image file is required")
+
+        logger.info(
+            f"Uploading {len(uploads)} image file(s) for product id={product_id}"
+        )
         product = self.repository.get_by_id(product_id)
         if product is None:
             raise NotFoundError(f"Product with id {product_id} not found")
-        image_url = upload_image(file_bytes, filename, content_type)
-        updated = self.repository.update_image_url(product_id, image_url)
+
+        current = self.repository.count_images(product_id)
+        if current + len(uploads) > MAX_PRODUCT_IMAGES:
+            raise BadRequestException(
+                f"A product cannot have more than {MAX_PRODUCT_IMAGES} images"
+            )
+
+        pairs: list[tuple[str, bool]] = []
+        for i, (file_bytes, filename, content_type) in enumerate(uploads):
+            safe_name = f"{product_id}_{filename}"
+            ct = content_type or "application/octet-stream"
+            url = upload_image(file_bytes, safe_name, ct)
+            is_primary = current == 0 and i == 0
+            pairs.append((url, is_primary))
+
+        self.repository.append_product_images(product_id, pairs)
+        updated = self.repository.get_by_id(product_id)
         return updated
+
+    def delete_product_image(self, product_id: int, image_id: int) -> None:
+        logger.info(f"Deleting image id={image_id} for product id={product_id}")
+        product = self.repository.get_by_id(product_id)
+        if product is None:
+            raise NotFoundError(f"Product with id {product_id} not found")
+        match = next((im for im in product.images if im.id == image_id), None)
+        if match is None:
+            raise NotFoundError(
+                f"Image with id {image_id} not found for product {product_id}"
+            )
+        if match.is_primary:
+            raise BadRequestException("The primary product image cannot be deleted")
+        deleted = self.repository.delete_non_primary_image(product_id, image_id)
+        if not deleted:
+            raise NotFoundError(
+                f"Image with id {image_id} not found for product {product_id}"
+            )
 
     def set_product_seller_enabled(
         self, product_id: int, seller_enabled: bool

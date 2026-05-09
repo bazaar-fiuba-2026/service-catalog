@@ -15,7 +15,11 @@ from src.main.errors_middleware.exceptions.BadRequestException import (
 
 def make_create_request(**overrides):
     defaults = dict(
-        seller_id="seller-1", title="Title", description="Desc", price=10.0, stock=5
+        seller_id="seller-1",
+        title="Title",
+        description="Desc",
+        price=10.0,
+        stock=5,
     )
     defaults.update(overrides)
     return ProductRequest(**defaults)
