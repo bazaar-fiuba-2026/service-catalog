@@ -18,12 +18,17 @@ from src.main.controller.model.product.response.ProductListDataResponse import (
     PaginationMeta,
     ProductListDataResponse,
 )
+from src.main.controller.model.product.response.RecommendationsDataResponse import (
+    RecommendationsDataResponse,
+    RecommendationsResponse,
+)
 from src.main.controller.model.product.response.OrderByResponse import OrderByResponse
 from src.main.controller.model.product.request.ProductsRequestValidator import (
     validate_create_product,
     validate_update_product,
     validate_sorting_params,
     validate_price_range,
+    parse_recommendations_product_ids,
 )
 from src.main.service.ProductsService import ProductsService
 
@@ -89,6 +94,25 @@ def get_all_products(
         data=[ProductResponse.from_(p) for p in products],
         pagination=PaginationMeta.from_(page, page_size, total),
         order_by=OrderByResponse(field=order_by_field, direction=order_by_direction),
+    )
+
+
+@router.get(
+    "/recommendations",
+    response_model=RecommendationsDataResponse,
+    status_code=200,
+)
+def get_product_recommendations(
+    ids: str = Query(..., description="Comma-separated product IDs (viewed history)"),
+    limit: int = Query(10, ge=1, le=50),
+    products_service: ProductsService = Depends(get_products_service),
+):
+    product_ids = parse_recommendations_product_ids(ids)
+    products = products_service.get_recommendations_by_category(product_ids, limit)
+    return RecommendationsDataResponse(
+        data=RecommendationsResponse(
+            recommendations=[ProductResponse.from_(p) for p in products],
+        )
     )
 
 

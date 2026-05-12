@@ -296,6 +296,20 @@ class TestProductsService:
         call_kwargs = products_service.repository.get_filtered.call_args.kwargs
         assert call_kwargs["catalog_visibility"] is False
 
+    def test_get_recommendations_by_category_delegates_to_repository(
+        self, products_service, sample_product
+    ):
+        products_service.repository.get_recommendations_by_category.return_value = [
+            sample_product
+        ]
+
+        result = products_service.get_recommendations_by_category([1, 2], 5)
+
+        assert result == [sample_product]
+        products_service.repository.get_recommendations_by_category.assert_called_once_with(
+            [1, 2], 5
+        )
+
     def test_set_product_admin_enabled_ok(self, products_service, sample_product):
         sample_product.admin_enabled = False
         products_service.repository.toggle_admin_enabled.return_value = sample_product

@@ -1463,3 +1463,104 @@ class TestProductsOrderingIntegration:
         assert "order_by" in data
         assert "field" in data["order_by"]
         assert "direction" in data["order_by"]
+
+
+class TestProductsRecommendationsIntegration:
+    def test_recommendations_returns_peer_same_category(self, client: TestClient):
+        cat = client.post("/categories", json={"name": "RecsElectrónica"})
+        assert cat.status_code == 201
+        category_id = cat.json()["data"]["id"]
+
+        payload = {
+            "seller_id": "seller-1",
+            "description": "Desc",
+            "price": 10.0,
+            "stock": 5,
+            "category_id": category_id,
+        }
+        p_a = client.post("/products", json={**payload, "title": "Producto A"}).json()[
+            "data"
+        ]
+        p_b = client.post("/products", json={**payload, "title": "Producto B"}).json()[
+            "data"
+        ]
+
+        r = client.get(f"/products/recommendations?ids={p_a['id']}")
+        assert r.status_code == 200
+        body = r.json()
+        assert "recommendations" in body["data"]
+        recs = body["data"]["recommendations"]
+        assert len(recs) == 2
+        returned_ids = [p["id"] for p in recs]
+        assert returned_ids == [p_b["id"], p_a["id"]]
+        assert all(p["category"]["id"] == category_id for p in recs)
+
+    def test_recommendations_include_input_ids_when_only_products_in_category(
+        self, client: TestClient
+    ):
+        cat = client.post("/categories", json={"name": "RecsOnlyPair"})
+        category_id = cat.json()["data"]["id"]
+        payload = {
+            "seller_id": "seller-1",
+            "description": "Desc",
+            "price": 10.0,
+            "stock": 5,
+            "category_id": category_id,
+        }
+        p_a = client.post("/products", json={**payload, "title": "A"}).json()["data"]
+        p_b = client.post("/products", json={**payload, "title": "B"}).json()["data"]
+
+        r = client.get(f"/products/recommendations?ids={p_a['id']},{p_b['id']}")
+        assert r.status_code == 200
+        recs = r.json()["data"]["recommendations"]
+        assert len(recs) == 2
+        assert {p["id"] for p in recs} == {p_a["id"], p_b["id"]}
+
+    def test_recommendations_unknown_ids_returns_empty(self, client: TestClient):
+        r = client.get("/products/recommendations?ids=999999,999998")
+        assert r.status_code == 200
+        assert r.json()["data"]["recommendations"] == []
+
+    def test_recommendations_respects_limit(self, client: TestClient):
+        cat = client.post("/categories", json={"name": "RecsLimit"})
+        category_id = cat.json()["data"]["id"]
+        base = {
+            "seller_id": "seller-1",
+            "description": "D",
+            "price": 1.0,
+            "stock": 1,
+            "category_id": category_id,
+        }
+        seed = client.post("/products", json={**base, "title": "Seed"}).json()["data"]
+        for i in range(7):
+            client.post("/products", json={**base, "title": f"Extra{i}"})
+
+        r = client.get(f"/products/recommendations?ids={seed['id']}&limit=3")
+        assert r.status_code == 200
+        assert len(r.json()["data"]["recommendations"]) == 3
+
+    def test_recommendations_excludes_admin_disabled(self, client: TestClient):
+        cat = client.post("/categories", json={"name": "RecsHidden"})
+        category_id = cat.json()["data"]["id"]
+        base = {
+            "seller_id": "seller-1",
+            "description": "D",
+            "price": 1.0,
+            "stock": 1,
+            "category_id": category_id,
+        }
+        seed = client.post("/products", json={**base, "title": "SeedVis"}).json()[
+            "data"
+        ]
+        hidden = client.post("/products", json={**base, "title": "Hidden"}).json()[
+            "data"
+        ]
+        client.patch(
+            f"/products/{hidden['id']}/admin-enabled",
+            json={"admin_enabled": False},
+        )
+
+        r = client.get(f"/products/recommendations?ids={seed['id']}")
+        assert r.status_code == 200
+        ids = {p["id"] for p in r.json()["data"]["recommendations"]}
+        assert hidden["id"] not in ids

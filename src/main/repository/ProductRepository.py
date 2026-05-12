@@ -24,6 +24,7 @@ from src.main.utils.constants import (
     QUERY_FILTER_BY_SELLER,
     QUERY_GET_ALL_PRODUCTS,
     QUERY_GET_PRODUCT_BY_ID,
+    QUERY_GET_RECOMMENDATIONS_BY_CATEGORY,
     QUERY_COUNT_PRODUCTS_FILTERED_BASE,
     QUERY_GET_PRODUCTS_FILTERED_BASE,
     QUERY_FILTER_BY_IDS,
@@ -241,6 +242,19 @@ class ProductRepository:
                 products = [self._row_to_product(row) for row in cur.fetchall()]
 
         return products, total
+
+    def get_recommendations_by_category(
+        self, seed_product_ids: list[int], limit: int
+    ) -> list[Product]:
+        """Products in the same categories as seed ids, catalog-visible (input ids may appear)."""
+        query = load_query(
+            QUERY_GET_RECOMMENDATIONS_BY_CATEGORY, PRODUCT_QUERIES_SUBDIRECTORY
+        )
+        params = (seed_product_ids, limit)
+        with get_db_connection() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(query, params)
+                return [self._row_to_product(row) for row in cur.fetchall()]
 
     def get_by_id(self, product_id: int) -> Product | None:
         query = load_query(QUERY_GET_PRODUCT_BY_ID, PRODUCT_QUERIES_SUBDIRECTORY)
