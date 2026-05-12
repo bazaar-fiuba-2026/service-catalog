@@ -58,29 +58,48 @@ class TestProductRequest:
 
 class TestUpdateProductRequest:
     def test_valid_request_ok(self):
-        req = UpdateProductRequest(title="T", description="D", price=10.0)
+        req = UpdateProductRequest(
+            title="T", description="D", price=10.0, changed_by="seller-1"
+        )
         assert req.price == 10.0
+        assert req.changed_by == "seller-1"
 
     def test_boolean_price_raises(self):
         with pytest.raises(BadRequestException):
-            UpdateProductRequest(title="T", description="D", price=True)
+            UpdateProductRequest(
+                title="T", description="D", price=True, changed_by="seller-1"
+            )
 
     def test_string_price_raises(self):
         with pytest.raises(BadRequestException):
-            UpdateProductRequest(title="T", description="D", price="free")
+            UpdateProductRequest(
+                title="T", description="D", price="free", changed_by="seller-1"
+            )
 
     def test_integer_title_raises(self):
         with pytest.raises(BadRequestException):
-            UpdateProductRequest(title=42, description="D", price=10.0)
+            UpdateProductRequest(
+                title=42, description="D", price=10.0, changed_by="seller-1"
+            )
 
     def test_boolean_description_raises(self):
         with pytest.raises(BadRequestException):
-            UpdateProductRequest(title="T", description=False, price=10.0)
+            UpdateProductRequest(
+                title="T", description=False, price=10.0, changed_by="seller-1"
+            )
 
     def test_integer_price_accepted(self):
-        req = UpdateProductRequest(title="T", description="D", price=5)
+        req = UpdateProductRequest(
+            title="T", description="D", price=5, changed_by="seller-1"
+        )
         assert req.price == 5
 
     def test_float_price_accepted(self):
-        req = UpdateProductRequest(title="T", description="D", price=5.5)
+        req = UpdateProductRequest(
+            title="T", description="D", price=5.5, changed_by="seller-1"
+        )
         assert req.price == 5.5
+
+    def test_empty_changed_by_raises(self):
+        with pytest.raises(BadRequestException):
+            UpdateProductRequest(title="T", description="D", price=10.0, changed_by=" ")

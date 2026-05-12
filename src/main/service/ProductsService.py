@@ -1,20 +1,47 @@
-from typing import Optional
+from typing import Any, Optional
+
 from loguru import logger
 
 from src.main.utils.round_helper import round_up_2
 from src.main.service.model.Product import Product
+from src.main.service.model.ProductAuditLog import ProductAuditLog
 from src.main.controller.model.product.request.ProductRequest import ProductRequest
 from src.main.controller.model.product.request.UpdateProductRequest import (
     UpdateProductRequest,
 )
 from src.main.repository.ProductRepository import ProductRepository
 from src.main.repository.CategoryRepository import CategoryRepository
+from src.main.repository.ProductAuditLogRepository import ProductAuditLogRepository
 from src.main.errors_middleware.exceptions.BadRequestException import (
     BadRequestException,
 )
 from src.main.errors_middleware.exceptions.NotFoundException import NotFoundError
 from src.main.utils.constants import DEFAULT_CATEGORY_NAME, MAX_PRODUCT_IMAGES
 from src.main.service.StockService import StockService
+
+
+def _product_update_snapshot(product: Product) -> dict[str, Any]:
+    return {
+        "title": product.title,
+        "description": product.description,
+        "price": round_up_2(float(product.price)),
+        "category_id": product.category_id,
+    }
+
+
+def _diff_snapshots(
+    before: dict[str, Any], after: dict[str, Any]
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    prev: dict[str, Any] = {}
+    new: dict[str, Any] = {}
+    keys = set(before) | set(after)
+    for k in keys:
+        bv = before.get(k)
+        av = after.get(k)
+        if bv != av:
+            prev[k] = bv
+            new[k] = av
+    return prev, new
 
 
 class ProductsService:
@@ -24,9 +51,11 @@ class ProductsService:
         self,
         repository: ProductRepository = None,
         category_repository: CategoryRepository = None,
+        audit_repository: ProductAuditLogRepository = None,
     ):
         self.repository = repository or ProductRepository()
         self.category_repository = category_repository or CategoryRepository()
+        self.audit_repository = audit_repository or ProductAuditLogRepository()
 
     def _resolve_category_id(self, category_id: Optional[int]) -> int:
         if category_id is not None:
@@ -36,6 +65,24 @@ class ProductsService:
             return category_id
         default = self.category_repository.get_by_name(DEFAULT_CATEGORY_NAME)
         return default.id
+
+    def _append_audit_if_changed(
+        self,
+        product_id: int,
+        changed_by: str,
+        reason: Optional[str],
+        previous_value: Optional[dict[str, Any]],
+        new_value: dict[str, Any],
+    ) -> None:
+        if not new_value:
+            return
+        self.audit_repository.insert(
+            product_id=product_id,
+            changed_by=changed_by,
+            previous_value=previous_value,
+            new_value=new_value,
+            reason=reason,
+        )
 
     def create_product(self, request: ProductRequest) -> Product:
         logger.info(f"Creating product for seller id={request.seller_id}")
@@ -53,6 +100,22 @@ class ProductsService:
 
         stock = StockService().create_stock(created.id, request.stock)
         created.stock = stock.quantity
+
+        self.audit_repository.insert(
+            product_id=created.id,
+            changed_by=request.seller_id,
+            previous_value=None,
+            new_value={
+                "title": created.title,
+                "description": created.description,
+                "price": round_up_2(float(created.price)),
+                "category_id": created.category_id,
+                "seller_enabled": created.seller_enabled,
+                "admin_enabled": created.admin_enabled,
+                "stock": created.stock,
+            },
+            reason=None,
+        )
         return created
 
     def get_all_products(self) -> list[Product]:
@@ -101,8 +164,18 @@ class ProductsService:
             raise NotFoundError(f"Product with id {product_id} not found")
         return product
 
+    def get_product_audit_history(self, product_id: int) -> list[ProductAuditLog]:
+        if self.repository.get_by_id(product_id) is None:
+            raise NotFoundError(f"Product with id {product_id} not found")
+        return self.audit_repository.list_by_product_id(product_id)
+
     def update_product(self, product_id: int, request: UpdateProductRequest) -> Product:
         logger.info(f"Updating product id={product_id}")
+        existing = self.repository.get_by_id(product_id)
+        if existing is None:
+            logger.warning(f"Product not found for update id={product_id}")
+            raise NotFoundError(f"Product with id {product_id} not found")
+
         category_id = None
         if request.category_id is not None:
             category = self.category_repository.get_by_id(request.category_id)
@@ -111,6 +184,8 @@ class ProductsService:
                     f"Category with id {request.category_id} not found"
                 )
             category_id = request.category_id
+
+        before = _product_update_snapshot(existing)
         product = self.repository.update(
             product_id=product_id,
             title=request.title,
@@ -121,6 +196,12 @@ class ProductsService:
         if product is None:
             logger.warning(f"Product not found for update id={product_id}")
             raise NotFoundError(f"Product with id {product_id} not found")
+
+        after = _product_update_snapshot(product)
+        prev, new = _diff_snapshots(before, after)
+        self._append_audit_if_changed(
+            product_id, request.changed_by, request.reason, prev or None, new
+        )
         return product
 
     def upload_product_images(
@@ -176,7 +257,11 @@ class ProductsService:
             )
 
     def set_product_seller_enabled(
-        self, product_id: int, seller_enabled: bool
+        self,
+        product_id: int,
+        seller_enabled: bool,
+        changed_by: str,
+        reason: Optional[str] = None,
     ) -> Product:
         logger.info(
             f"Toggling seller_enabled={seller_enabled} for product id={product_id}"
@@ -189,22 +274,48 @@ class ProductsService:
             raise BadRequestException(
                 "Product was disabled by an administrator and cannot be re-enabled by the seller"
             )
+        if existing.seller_enabled == seller_enabled:
+            return existing
         product = self.repository.toggle_seller_enabled(product_id, seller_enabled)
         if product is None:
             logger.warning(f"Product not found for toggle id={product_id}")
             raise NotFoundError(f"Product with id {product_id} not found")
+        self._append_audit_if_changed(
+            product_id,
+            changed_by,
+            reason,
+            {"seller_enabled": existing.seller_enabled},
+            {"seller_enabled": seller_enabled},
+        )
         return product
 
     def set_product_admin_enabled(
-        self, product_id: int, admin_enabled: bool
+        self,
+        product_id: int,
+        admin_enabled: bool,
+        changed_by: str,
+        reason: Optional[str] = None,
     ) -> Product:
         logger.info(
             f"Toggling admin_enabled={admin_enabled} for product id={product_id}"
         )
+        existing = self.repository.get_by_id(product_id)
+        if existing is None:
+            logger.warning(f"Product not found for admin toggle id={product_id}")
+            raise NotFoundError(f"Product with id {product_id} not found")
+        if existing.admin_enabled == admin_enabled:
+            return existing
         product = self.repository.toggle_admin_enabled(product_id, admin_enabled)
         if product is None:
             logger.warning(f"Product not found for admin toggle id={product_id}")
             raise NotFoundError(f"Product with id {product_id} not found")
+        self._append_audit_if_changed(
+            product_id,
+            changed_by,
+            reason,
+            {"admin_enabled": existing.admin_enabled},
+            {"admin_enabled": admin_enabled},
+        )
         return product
 
     def delete_product(self, product_id: int) -> None:
