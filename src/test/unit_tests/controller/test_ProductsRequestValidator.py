@@ -7,6 +7,7 @@ from src.main.controller.model.product.request.ProductsRequestValidator import (
     validate_create_product,
     validate_update_product,
     validate_price_range,
+    parse_recommendations_product_ids,
 )
 from src.main.errors_middleware.exceptions.BadRequestException import (
     BadRequestException,
@@ -114,3 +115,28 @@ class TestValidatePriceRange:
         with pytest.raises(BadRequestException) as exc:
             validate_price_range(200.0, 100.0)
         assert "min_price" in str(exc.value).lower()
+
+
+class TestParseRecommendationsProductIds:
+    def test_single_id(self):
+        assert parse_recommendations_product_ids("42") == [42]
+
+    def test_multiple_ids(self):
+        assert parse_recommendations_product_ids("1, 2, 3") == [1, 2, 3]
+
+    def test_empty_string_raises(self):
+        with pytest.raises(BadRequestException):
+            parse_recommendations_product_ids("")
+
+    def test_whitespace_only_raises(self):
+        with pytest.raises(BadRequestException):
+            parse_recommendations_product_ids("   ,  , ")
+
+    def test_none_raises(self):
+        with pytest.raises(BadRequestException):
+            parse_recommendations_product_ids(None)
+
+    def test_invalid_token_raises(self):
+        with pytest.raises(BadRequestException) as exc:
+            parse_recommendations_product_ids("1,foo")
+        assert "foo" in str(exc.value)

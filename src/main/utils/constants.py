@@ -33,6 +33,7 @@ QUERY_LIMIT_RESULTS = "limit_results.sql"
 QUERY_OFFSET_RESULTS = "offset_results.sql"
 QUERY_COUNT_PRODUCTS_FILTERED_BASE = "count_products_filtered_base.sql"
 QUERY_GET_PRODUCT_BY_ID = "get_product_by_id.sql"
+QUERY_GET_RECOMMENDATIONS_BY_CATEGORY = "get_recommendations_by_category.sql"
 QUERY_UPDATE_PRODUCT = "update_product.sql"
 QUERY_DELETE_PRODUCT = "delete_product.sql"
 
