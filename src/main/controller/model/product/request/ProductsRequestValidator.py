@@ -54,3 +54,19 @@ def validate_price_range(min_price: float | None, max_price: float | None) -> No
     """Validate optional price range query params."""
     if min_price is not None and max_price is not None and min_price > max_price:
         raise BadRequestException("min_price cannot be greater than max_price")
+
+
+def parse_recommendations_product_ids(ids: str) -> list[int]:
+    """Parse comma-separated product ids for recommendations (at least one required)."""
+    if ids is None or not str(ids).strip():
+        raise BadRequestException("ids query parameter is required")
+    parts = [p.strip() for p in str(ids).split(",") if p.strip()]
+    if not parts:
+        raise BadRequestException("ids must contain at least one product id")
+    out: list[int] = []
+    for p in parts:
+        try:
+            out.append(int(p))
+        except ValueError:
+            raise BadRequestException(f"Invalid product id: {p}")
+    return out

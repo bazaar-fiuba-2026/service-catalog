@@ -88,6 +88,11 @@ class ProductsService:
             catalog_visibility=catalog_visibility,
         )
 
+    def get_recommendations_by_category(
+        self, product_ids: list[int], limit: int
+    ) -> list[Product]:
+        return self.repository.get_recommendations_by_category(product_ids, limit)
+
     def get_product_by_id(self, product_id: int) -> Product:
         logger.info(f"Getting product by id={product_id}")
         product = self.repository.get_by_id(product_id)

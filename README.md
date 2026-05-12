@@ -11,6 +11,7 @@
     - [Crear producto](#crear-producto)
     - [Obtener productos](#obtener-productos)
     - [Ordenamiento del catálogo](#ordenamiento-del-catálogo)
+    - [Recomendaciones por categoría](#recomendaciones-por-categoría)
     - [Obtener producto por ID](#obtener-producto-por-id)
     - [Actualizar producto](#actualizar-producto)
     - [Habilitar o deshabilitar producto (vendedor)](#habilitar-o-deshabilitar-producto-vendedor)
@@ -32,7 +33,7 @@
 
 ## Introducción
 
-Service Catalog es un microservicio backend para una plataforma de eCommerce. Se diseñó como una API REST encargada de manejar el ciclo de vida de productos: creación, consulta, actualización y eliminación. También gestiona categorías de productos y el stock por producto.
+Service Catalog es un microservicio backend para una plataforma de eCommerce. Se diseñó como una API REST encargada de manejar el ciclo de vida de productos: creación, consulta, actualización y eliminación. También gestiona categorías de productos y el stock por producto, y ofrece un endpoint de **recomendaciones por categoría** pensado para integrarse con un historial de productos vistos (lista de IDs provista por otro servicio o el BFF).
 
 ---
 
@@ -244,6 +245,69 @@ El listado `GET /products` ordena **toda la consulta filtrada** antes de paginar
 | Rango cerrado                    | `GET /products?min_price=10&max_price=99.99` |
 
 Los valores de dirección deben enviarse en **mayúsculas** (`ASC`, `DESC`).
+
+---
+
+#### Recomendaciones por categoría
+
+```
+GET /products/recommendations
+```
+
+Devuelve productos del **catálogo público** (misma regla que `GET /products`: `seller_enabled` y `admin_enabled` en `true`) cuya categoría coincide con al menos una de las categorías de los productos indicados en `ids`. Sirve para armar una sección tipo “te puede interesar” en la home u otra pantalla, usando como semilla los IDs que ya consultó el usuario (por ejemplo recibidos desde otro microservicio).
+
+**Query params**
+
+| Param   | Tipo    | Default | Descripción |
+|---------|---------|---------|-------------|
+| `ids`   | string  | — (obligatorio) | IDs de productos separados por coma, sin espacios obligatorios (`1,2,3` o `1%2C2%2C3` en URL). Al menos un ID entero válido. |
+| `limit` | integer | `10`    | Cantidad máxima de productos en la respuesta (entre `1` y `50`). |
+
+**Comportamiento**
+
+- Se obtienen las **categorías distintas** (`category_id`) de los productos listados en `ids` que existan en base y tengan categoría asignada (`category_id` no nulo). Los productos sin categoría explícita en la semilla no aportan categoría (en la práctica suelen estar en “Otros” solo si así figura en la fila).
+- La respuesta incluye **todos** los productos visibles en catálogo que pertenezcan a **cualquiera** de esas categorías, **incluidos** los que aparecen en `ids` si cumplen visibilidad y categoría.
+- Orden: **`created_at` descendente** (más recientes primero), hasta `limit`.
+- Si ningún ID existe, o ninguno aporta categoría, `recommendations` es `[]`.
+
+> **Nota:** Este endpoint está registrado como `GET /products/recommendations` (ruta estática **antes** de `GET /products/{id}`) para que `{id}` no interprete la palabra `recommendations` como un número.
+
+**Response `200 OK`**
+
+```json
+{
+  "data": {
+    "recommendations": [
+      {
+        "id": 3,
+        "seller_id": "seller-abc",
+        "title": "Auriculares",
+        "description": "Bluetooth 5.0",
+        "price": 49.99,
+        "images": [],
+        "category": {
+          "id": 2,
+          "name": "Electrónica"
+        },
+        "stock": 10,
+        "seller_enabled": true,
+        "admin_enabled": true,
+        "created_at": "2024-01-15T12:00:00",
+        "updated_at": "2024-01-15T12:00:00"
+      }
+    ]
+  }
+}
+```
+
+Cada elemento de `recommendations` usa el mismo esquema que un ítem de `GET /products` (incluye `images`, `stock`, etc.).
+
+**Errores**
+
+| Status | Descripción |
+|--------|-------------|
+| `400`  | Falta `ids`, `ids` vacío o solo separadores, o algún token no es un entero válido (mismo formato de problema que el resto de validaciones). |
+| `422`  | Parámetro requerido ausente según validación de FastAPI (por ejemplo llamada sin `ids`). |
 
 ---
 
@@ -881,6 +945,10 @@ Cada producto tiene dos banderas booleanas (por defecto `true`):
 Solo si **ambas** son `true` el producto es visible en el catálogo público (`GET /products` sin `seller_id`, o con `catalog_visibility=true`). Con `seller_id` y sin query `catalog_visibility`, el listado incluye todos los productos de ese vendedor para armar paneles de gestión.
 
 `GET /products/{id}` sigue devolviendo el recurso con ambos flags para que el frontend pueda distinguir motivos de indisponibilidad.
+
+### Recomendaciones por categoría
+
+El endpoint `GET /products/recommendations` ejecuta una única consulta SQL (`get_recommendations_by_category.sql`): un CTE obtiene las categorías distintas a partir de los IDs semilla y el `SELECT` principal devuelve productos visibles en catálogo de esas categorías, ordenados por `created_at DESC` y acotados con `LIMIT`. No filtra por stock: un producto agotado puede aparecer en recomendaciones si el catálogo lo sigue mostrando como visible.
 
 ### Git
 
