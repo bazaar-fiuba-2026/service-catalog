@@ -27,7 +27,7 @@ def make_create_request(**overrides):
 
 
 def make_update_request(**overrides):
-    defaults = dict(title="Title", description="Desc", price=10.0)
+    defaults = dict(title="Title", description="Desc", price=10.0, changed_by="user-1")
     defaults.update(overrides)
     return UpdateProductRequest(**defaults)
 

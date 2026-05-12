@@ -23,6 +23,12 @@ from src.main.controller.model.product.response.RecommendationsDataResponse impo
     RecommendationsResponse,
 )
 from src.main.controller.model.product.response.OrderByResponse import OrderByResponse
+from src.main.controller.model.product.response.ProductAuditLogResponse import (
+    ProductAuditLogResponse,
+)
+from src.main.controller.model.product.response.ProductHistoryDataResponse import (
+    ProductHistoryDataResponse,
+)
 from src.main.controller.model.product.request.ProductsRequestValidator import (
     validate_create_product,
     validate_update_product,
@@ -116,6 +122,16 @@ def get_product_recommendations(
     )
 
 
+@router.get("/{id}/history", response_model=ProductHistoryDataResponse, status_code=200)
+def get_product_history(
+    id: int, products_service: ProductsService = Depends(get_products_service)
+):
+    entries = products_service.get_product_audit_history(id)
+    return ProductHistoryDataResponse(
+        data=[ProductAuditLogResponse.from_(e) for e in entries]
+    )
+
+
 @router.get("/{id}", response_model=ProductDataResponse, status_code=200)
 def get_product_by_id(
     id: int, products_service: ProductsService = Depends(get_products_service)
@@ -179,7 +195,12 @@ def set_product_seller_enabled(
     request: ToggleSellerEnabledRequest,
     products_service: ProductsService = Depends(get_products_service),
 ):
-    product = products_service.set_product_seller_enabled(id, request.seller_enabled)
+    product = products_service.set_product_seller_enabled(
+        id,
+        request.seller_enabled,
+        request.changed_by,
+        request.reason,
+    )
     return ProductDataResponse(data=ProductResponse.from_(product))
 
 
@@ -191,5 +212,10 @@ def set_product_admin_enabled(
     request: ToggleProductAdminEnabledRequest,
     products_service: ProductsService = Depends(get_products_service),
 ):
-    product = products_service.set_product_admin_enabled(id, request.admin_enabled)
+    product = products_service.set_product_admin_enabled(
+        id,
+        request.admin_enabled,
+        request.changed_by,
+        request.reason,
+    )
     return ProductDataResponse(data=ProductResponse.from_(product))

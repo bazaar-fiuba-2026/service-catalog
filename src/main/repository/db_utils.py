@@ -10,6 +10,7 @@ from src.main.utils.constants import (
     QUERY_CREATE_TABLE_PRODUCT_IMAGES,
     QUERY_CREATE_INDEX_PRODUCT_IMAGES_PRIMARY,
     QUERY_MIGRATE_LEGACY_IMAGE_URL_TO_PRODUCT_IMAGES,
+    QUERY_CREATE_TABLE_PRODUCT_AUDIT_LOG,
     STOCK_QUERIES_SUBDIRECTORY,
     QUERY_CREATE_TABLE_STOCK,
     DEFAULT_CATEGORY_NAME,
@@ -105,6 +106,13 @@ def init_database():
 
         logger.info("Creating product_stock table")
         cur.execute(load_query(QUERY_CREATE_TABLE_STOCK, STOCK_QUERIES_SUBDIRECTORY))
+
+        logger.info("Creating product_audit_log table")
+        cur.execute(
+            load_query(
+                QUERY_CREATE_TABLE_PRODUCT_AUDIT_LOG, PRODUCT_QUERIES_SUBDIRECTORY
+            )
+        )
 
         conn.commit()
         logger.info("Database initialization finished ok")

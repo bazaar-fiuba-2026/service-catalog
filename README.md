@@ -13,6 +13,7 @@
     - [Ordenamiento del catálogo](#ordenamiento-del-catálogo)
     - [Recomendaciones por categoría](#recomendaciones-por-categoría)
     - [Obtener producto por ID](#obtener-producto-por-id)
+    - [Historial de cambios de un producto](#historial-de-cambios-de-un-producto)
     - [Actualizar producto](#actualizar-producto)
     - [Habilitar o deshabilitar producto (vendedor)](#habilitar-o-deshabilitar-producto-vendedor)
     - [Habilitar o deshabilitar producto (administración)](#habilitar-o-deshabilitar-producto-administración)
@@ -363,6 +364,76 @@ GET /products/{id}
 
 ---
 
+#### Historial de cambios de un producto
+
+```
+GET /products/{id}/history
+```
+
+Devuelve el **historial de auditoría** del producto: cada vez que se crea, se actualizan campos editables (`title`, `description`, `price`, `category_id`) o cambian los flags `seller_enabled` / `admin_enabled`, se registra una fila con quién hizo el cambio, cuándo, valores anteriores y nuevos (solo las claves que cambiaron, salvo en la creación inicial) y un motivo opcional.
+
+Las entradas vienen ordenadas por **fecha descendente** (el cambio más reciente primero).
+
+**Response `200 OK`**
+
+```json
+{
+  "data": [
+    {
+      "id": 3,
+      "product_id": 1,
+      "changed_by": "seller-abc",
+      "changed_at": "2024-01-03T10:00:00",
+      "previous_value": { "seller_enabled": true },
+      "new_value": { "seller_enabled": false },
+      "reason": "Pausa temporal"
+    },
+    {
+      "id": 2,
+      "product_id": 1,
+      "changed_by": "seller-abc",
+      "changed_at": "2024-01-02T15:00:00",
+      "previous_value": { "price": 999.0, "title": "iPhone 15" },
+      "new_value": { "price": 1199.0, "title": "iPhone 15 Pro" },
+      "reason": "Actualización de ficha"
+    },
+    {
+      "id": 1,
+      "product_id": 1,
+      "changed_by": "seller-abc",
+      "changed_at": "2024-01-01T00:00:00",
+      "previous_value": null,
+      "new_value": {
+        "title": "iPhone 15",
+        "description": "Smartphone Apple último modelo",
+        "price": 999.0,
+        "category_id": 2,
+        "seller_enabled": true,
+        "admin_enabled": true,
+        "stock": 50
+      },
+      "reason": null
+    }
+  ]
+}
+```
+
+| Campo             | Descripción |
+|-------------------|-------------|
+| `changed_by`      | Identificador del actor (string). En la **creación** se usa automáticamente `seller_id`. En actualizaciones y toggles debe enviarse en el body del request correspondiente. |
+| `changed_at`      | Marca de tiempo en servidor. |
+| `previous_value`  | Objeto con los campos que cambiaron y su valor **antes**; `null` en la creación inicial. |
+| `new_value`       | Objeto con los campos que cambiaron y su valor **después** (o snapshot completo al crear). |
+| `reason`          | Motivo opcional (texto); se informa en `PUT` y `PATCH` de flags cuando el cliente lo envía. |
+
+**Errores**
+
+| Status | Descripción                          |
+|--------|--------------------------------------|
+| `404`  | No existe un producto con ese ID     |
+
+---
+
 #### Actualizar producto
 
 ```
@@ -382,7 +453,9 @@ PUT /products/{id}
   "title": "iPhone 15 Pro",
   "description": "Versión Pro con titanio",
   "price": 1199.00,
-  "category_id": 2
+  "category_id": 2,
+  "changed_by": "seller-abc",
+  "reason": "Actualización de ficha"
 }
 ```
 
@@ -392,6 +465,8 @@ PUT /products/{id}
 | `description` | string  | sí        | Nueva descripción. No puede estar vacía                                  |
 | `price`       | float   | sí        | Nuevo precio. Debe ser mayor a 0                                         |
 | `category_id` | integer | no        | Nueva categoría. Si se omite, conserva la categoría existente            |
+| `changed_by`  | string  | sí        | Quién realiza el cambio (no vacío). Se registra en el historial de auditoría |
+| `reason`      | string  | no        | Motivo del cambio (opcional). Se guarda en el historial                  |
 
 **Response `200 OK`**
 
@@ -453,13 +528,17 @@ Los productos que no son visibles en el catálogo público no aparecen en `GET /
 
 ```json
 {
-  "seller_enabled": false
+  "seller_enabled": false,
+  "changed_by": "seller-abc",
+  "reason": "Sin stock temporal"
 }
 ```
 
 | Campo             | Tipo    | Requerido | Descripción                                  |
 |-------------------|---------|-----------|----------------------------------------------|
 | `seller_enabled`  | boolean | sí        | `true` para habilitar, `false` para deshabilitar |
+| `changed_by`      | string  | sí        | Quién realiza el cambio (registrado en historial) |
+| `reason`          | string  | no        | Motivo opcional                              |
 
 **Response `200 OK`**
 
@@ -516,13 +595,17 @@ Controla el flag **`admin_enabled`**. Cuando es `false`, el producto deja de ser
 
 ```json
 {
-  "admin_enabled": false
+  "admin_enabled": false,
+  "changed_by": "admin-42",
+  "reason": "Incumplimiento de políticas"
 }
 ```
 
 | Campo            | Tipo    | Requerido | Descripción                                      |
 |------------------|---------|-----------|--------------------------------------------------|
 | `admin_enabled`  | boolean | sí        | `true` permite publicación (junto con `seller_enabled`); `false` la bloquea a nivel administración |
+| `changed_by`     | string  | sí        | Quién realiza el cambio (registrado en historial) |
+| `reason`         | string  | no        | Motivo opcional                                  |
 
 **Errores**
 
@@ -945,6 +1028,12 @@ Cada producto tiene dos banderas booleanas (por defecto `true`):
 Solo si **ambas** son `true` el producto es visible en el catálogo público (`GET /products` sin `seller_id`, o con `catalog_visibility=true`). Con `seller_id` y sin query `catalog_visibility`, el listado incluye todos los productos de ese vendedor para armar paneles de gestión.
 
 `GET /products/{id}` sigue devolviendo el recurso con ambos flags para que el frontend pueda distinguir motivos de indisponibilidad.
+
+### Historial de auditoría (`product_audit_log`)
+
+Los cambios relevantes (creación, `PUT /products/{id}`, `PATCH .../seller-enabled`, `PATCH .../admin-enabled`) se persisten en la tabla `product_audit_log` con columnas JSON para `previous_value` y `new_value`. No se auditan subidas de imágenes, stock ni borrado del producto (al borrar el producto se eliminan en cascada las filas de historial).
+
+---
 
 ### Recomendaciones por categoría
 
