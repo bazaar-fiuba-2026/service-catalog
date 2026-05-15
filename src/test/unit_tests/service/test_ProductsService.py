@@ -37,7 +37,7 @@ class TestProductsService:
             description="Test Description",
             price=99.99,
             images=[
-                ProductImage(id=1, url="https://example.com/p.jpg", is_primary=True)
+                ProductImage(id=1, url="https://example.com/p.jpg", display_order=0)
             ],
             created_at=datetime(2024, 1, 1),
             updated_at=datetime(2024, 1, 1),

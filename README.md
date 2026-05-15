@@ -17,6 +17,9 @@
     - [Actualizar producto](#actualizar-producto)
     - [Habilitar o deshabilitar producto (vendedor)](#habilitar-o-deshabilitar-producto-vendedor)
     - [Habilitar o deshabilitar producto (administración)](#habilitar-o-deshabilitar-producto-administración)
+    - [Subir imágenes adicionales (archivos)](#subir-imágenes-adicionales-archivos)
+    - [Eliminar imagen](#eliminar-imagen)
+    - [Reordenar imágenes del producto](#reordenar-imágenes-del-producto)
     - [Eliminar producto](#eliminar-producto)
   - [Categorías](#categorías)
     - [Listar categorías](#listar-categorías)
@@ -124,7 +127,7 @@ POST /products
 
 > Los campos `seller_enabled` y `admin_enabled` se establecen en `true` automáticamente al crear un producto. En base de datos la columna del vendedor sigue llamándose `enabled` (`p.enabled`); en la API se expone como `seller_enabled` para distinguirla de `admin_enabled`.
 
-> Las imágenes se cargan con `PATCH /products/{id}/image` (multipart). Si el producto aún no tiene imágenes, la **primera** subida en ese `PATCH` queda como primaria (`is_primary: true`) y **no se puede eliminar** con `DELETE /products/{id}/images/{image_id}`. La variable de entorno `MAX_PRODUCT_IMAGES` (por defecto `5`) limita el número total de imágenes por producto.
+> Las imágenes se cargan con `PATCH /products/{id}/image` (multipart). Cada imagen tiene un `display_order` (`0` = portada del catálogo). No se puede borrar la única imagen del producto ni la imagen en posición `0` sin reordenar antes. El orden se cambia con `PATCH /products/{id}/images/reorder` (JSON). La variable de entorno `MAX_PRODUCT_IMAGES` (por defecto `5`) limita el número total de imágenes por producto.
 
 **Errores**
 
@@ -189,7 +192,7 @@ Un producto es **visible en el catálogo público** solo si `seller_enabled` y `
         {
           "id": 1,
           "url": "https://example.com/iphone15.jpg",
-          "is_primary": true
+          "display_order": 0
         }
       ],
       "category": {
@@ -338,7 +341,7 @@ GET /products/{id}
       {
         "id": 1,
         "url": "https://example.com/iphone15.jpg",
-        "is_primary": true
+        "display_order": 0
       }
     ],
     "category": {
@@ -482,7 +485,7 @@ PUT /products/{id}
       {
         "id": 1,
         "url": "https://example.com/iphone15.jpg",
-        "is_primary": true
+        "display_order": 0
       }
     ],
     "category": {
@@ -556,7 +559,7 @@ Devuelve el producto actualizado con el nuevo valor de `seller_enabled` (y `admi
       {
         "id": 1,
         "url": "https://example.com/iphone15.jpg",
-        "is_primary": true
+        "display_order": 0
       }
     ],
     "category": {
@@ -621,7 +624,7 @@ Controla el flag **`admin_enabled`**. Cuando es `false`, el producto deja de ser
 PATCH /products/{id}/image
 ```
 
-Sube **uno o varios** archivos al storage de Supabase y los registra en `product_images`. Si el producto **no tenía** imágenes, la **primera** parte `files` del request queda como imagen primaria (`is_primary: true`); el resto del mismo request y los de `PATCH` posteriores quedan como no primarias. El request debe enviarse como `multipart/form-data` (no JSON). Repetí el mismo nombre de campo `files` por cada archivo (por ejemplo varias partes `files` en el mismo request).
+Sube **uno o varios** archivos al storage de Supabase y los registra en `product_images` al **final** del orden actual (siguientes posiciones `display_order`). Si el producto no tenía imágenes, la primera subida queda en `display_order: 0` (portada). El request debe enviarse como `multipart/form-data` (no JSON). Repetí el mismo nombre de campo `files` por cada archivo (por ejemplo varias partes `files` en el mismo request).
 
 **Path params**
 
@@ -649,13 +652,13 @@ Devuelve el producto completo actualizado con la lista `images` actualizada. No 
 
 ---
 
-#### Eliminar imagen (no primaria)
+#### Eliminar imagen
 
 ```
 DELETE /products/{id}/images/{image_id}
 ```
 
-Elimina una imagen por su `id` (el devuelto en `GET` o tras un `PATCH` de subida). La imagen **principal** (`is_primary: true`) no se puede borrar; la API responde `400`.
+Elimina una imagen por su `id` (el devuelto en `GET` o tras un `PATCH` de subida). No se puede dejar el producto **sin** imágenes: si solo queda una, el `DELETE` responde `400`. Tampoco se puede borrar la imagen con `display_order == 0` (portada actual); hay que **reordenar** primero con `PATCH /products/{id}/images/reorder` para que otra imagen pase a la posición `0`. Tras un borrado válido, las imágenes restantes se renumeran consecutivamente (`0`, `1`, …).
 
 **Response `204 No Content`**
 
@@ -665,8 +668,39 @@ Sin cuerpo.
 
 | Status | Descripción |
 |--------|----------------|
-| `400`  | Se intenta borrar la imagen principal |
+| `400`  | Producto con una sola imagen, o intento de borrar la imagen en `display_order` 0 |
 | `404`  | Producto o imagen inexistente, o la imagen no pertenece al producto |
+
+---
+
+#### Reordenar imágenes del producto
+
+```
+PATCH /products/{id}/images/reorder
+```
+
+**Request body** (`application/json`)
+
+```json
+{
+  "image_ids": [12, 10, 11]
+}
+```
+
+| Campo        | Tipo           | Requerido | Descripción |
+|--------------|----------------|-----------|-------------|
+| `image_ids`  | array de int   | sí        | **Todos** los IDs de imágenes del producto, en el orden deseado de galería. El primero del array queda en `display_order: 0` (portada del catálogo). |
+
+**Response `200 OK`**
+
+Devuelve el producto completo con `images` ordenadas por `display_order` ascendente.
+
+**Errores**
+
+| Status | Descripción |
+|--------|-------------|
+| `400`  | Lista incompleta, IDs de más, duplicados, o IDs que no pertenecen al producto |
+| `404`  | No existe un producto con ese `id` |
 
 ---
 
@@ -1038,6 +1072,10 @@ Los cambios relevantes (creación, `PUT /products/{id}`, `PATCH .../seller-enabl
 ### Recomendaciones por categoría
 
 El endpoint `GET /products/recommendations` ejecuta una única consulta SQL (`get_recommendations_by_category.sql`): un CTE obtiene las categorías distintas a partir de los IDs semilla y el `SELECT` principal devuelve productos visibles en catálogo de esas categorías, ordenados por `created_at DESC` y acotados con `LIMIT`. No filtra por stock: un producto agotado puede aparecer en recomendaciones si el catálogo lo sigue mostrando como visible.
+
+### Imágenes de producto (`product_images`)
+
+Cada fila tiene `display_order` entero por producto; `0` es la portada del catálogo. Hay un índice único `(product_id, display_order)`. El reordenamiento hace un *bump* intermedio de órdenes y luego un único `UPDATE ... FROM (VALUES ...)` (vía `psycopg2.extras.execute_values`) para no violar el índice durante la transición. Tras un `DELETE` válido se ejecuta un `UPDATE` con `ROW_NUMBER()` para compactar a `0..n-1`.
 
 ### Git
 

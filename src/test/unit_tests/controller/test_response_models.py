@@ -23,7 +23,7 @@ class TestProductResponse:
             description="Desc",
             price=5.555,
             images=[
-                ProductImage(id=10, url="https://example.com/p.jpg", is_primary=True)
+                ProductImage(id=10, url="https://example.com/p.jpg", display_order=0)
             ],
             created_at=datetime(2024, 1, 1),
             updated_at=datetime(2024, 1, 2),
@@ -39,7 +39,7 @@ class TestProductResponse:
         assert response.admin_enabled is True
         assert len(response.images) == 1
         assert response.images[0].url == "https://example.com/p.jpg"
-        assert response.images[0].is_primary is True
+        assert response.images[0].display_order == 0
         assert response.created_at == datetime(2024, 1, 1)
         assert response.updated_at == datetime(2024, 1, 2)
 
@@ -54,7 +54,7 @@ class TestProductResponse:
             title="T",
             description="D",
             price=7,
-            images=[ProductImage(id=1, url="https://example.com/x", is_primary=True)],
+            images=[ProductImage(id=1, url="https://example.com/x", display_order=0)],
         )
         response = ProductResponse.from_(product)
         assert response.price == 7.0
@@ -68,7 +68,7 @@ class TestProductDataResponse:
             title="T",
             description="D",
             price=10.0,
-            images=[ProductImage(id=1, url="https://example.com/x", is_primary=True)],
+            images=[ProductImage(id=1, url="https://example.com/x", display_order=0)],
         )
         inner = ProductResponse.from_(product)
         wrapper = ProductDataResponse(data=inner)
@@ -85,7 +85,7 @@ class TestProductListDataResponse:
                 description="D",
                 price=10.0,
                 images=[
-                    ProductImage(id=i, url=f"https://example.com/{i}", is_primary=True)
+                    ProductImage(id=i, url=f"https://example.com/{i}", display_order=0)
                 ],
             )
             for i in range(1, 3)
