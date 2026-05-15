@@ -3,8 +3,8 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class ProductImage:
-    """A product image row (primary or additional)."""
+    """A product image row with stable id and gallery position (0 = catalog cover)."""
 
     id: int
     url: str
-    is_primary: bool
+    display_order: int

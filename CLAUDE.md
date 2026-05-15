@@ -55,7 +55,7 @@ src/main/
 - `price` must be > 0 and is rounded up to 2 decimal places via `round_up_2()`.
 - `seller_id` must be a non-empty string (booleans and bare numbers are rejected by validators).
 - `title` and `description` cannot be empty strings.
-- On create, the product has no images (`images: []` until the first upload). Images are added via `PATCH /products/{id}/image` (multipart: one or more `files`), stored in Supabase and recorded in `product_images`. If the product currently has no images, the **first** file in that request is stored with `is_primary: true`; additional files in the same request and in later `PATCH` calls are non-primary. Total images per product are capped by `MAX_PRODUCT_IMAGES` (default 5). The primary image cannot be deleted via `DELETE /products/{id}/images/{image_id}`.
+- On create, the product has no images (`images: []` until the first upload). Images are added via `PATCH /products/{id}/image` (multipart: one or more `files`), stored in Supabase and recorded in `product_images` with a `display_order` (non-negative integer; `0` is the catalog cover). New uploads are appended after the current last position. Reorder all images with `PATCH /products/{id}/images/reorder` (JSON body `image_ids`: full permutation). Total images per product are capped by `MAX_PRODUCT_IMAGES` (default 5). You cannot remove the last image, nor delete the image at `display_order` 0 without reordering first so another image becomes `0`.
 
 ## CI/CD
 

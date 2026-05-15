@@ -7,6 +7,9 @@ from src.main.controller.model.product.request.ToggleSellerEnabledRequest import
 from src.main.controller.model.product.request.ToggleProductAdminEnabledRequest import (
     ToggleProductAdminEnabledRequest,
 )
+from src.main.controller.model.product.request.ProductImagesReorderRequest import (
+    ProductImagesReorderRequest,
+)
 from src.main.controller.model.product.request.UpdateProductRequest import (
     UpdateProductRequest,
 )
@@ -137,6 +140,18 @@ def get_product_by_id(
     id: int, products_service: ProductsService = Depends(get_products_service)
 ):
     product = products_service.get_product_by_id(id)
+    return ProductDataResponse(data=ProductResponse.from_(product))
+
+
+@router.patch(
+    "/{id}/images/reorder", response_model=ProductDataResponse, status_code=200
+)
+def reorder_product_images(
+    id: int,
+    request: ProductImagesReorderRequest,
+    products_service: ProductsService = Depends(get_products_service),
+):
+    product = products_service.reorder_product_images(id, request.image_ids)
     return ProductDataResponse(data=ProductResponse.from_(product))
 
 

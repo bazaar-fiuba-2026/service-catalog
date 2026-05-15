@@ -608,8 +608,8 @@ class TestProductsNewFieldsIntegration:
         )
         assert update_response.status_code == 200
         images = update_response.json()["data"]["images"]
-        primary = next(i for i in images if i["is_primary"])
-        assert primary["url"] == "https://example.com/img.jpg"
+        cover = next(i for i in images if i["display_order"] == 0)
+        assert cover["url"] == "https://example.com/img.jpg"
 
 
 class TestProductImagesIntegration:
@@ -645,9 +645,9 @@ class TestProductImagesIntegration:
         assert patch_r.status_code == 200
         imgs = patch_r.json()["data"]["images"]
         assert len(imgs) == 2
-        primary = next(i for i in imgs if i["is_primary"])
-        assert primary["url"] == "https://storage.example/extra-1.jpg"
-        extras = [i for i in imgs if not i["is_primary"]]
+        cover = next(i for i in imgs if i["display_order"] == 0)
+        assert cover["url"] == "https://storage.example/extra-1.jpg"
+        extras = [i for i in imgs if i["display_order"] != 0]
         assert len(extras) == 1
         assert extras[0]["url"] == "https://storage.example/extra-2.jpg"
 
@@ -678,15 +678,48 @@ class TestProductImagesIntegration:
                 ],
             )
         get_before = client.get(f"/products/{pid}").json()["data"]["images"]
-        extra_id = next(i["id"] for i in get_before if not i["is_primary"])
+        extra_id = next(i["id"] for i in get_before if i["display_order"] != 0)
 
         del_r = client.delete(f"/products/{pid}/images/{extra_id}")
         assert del_r.status_code == 204
 
         get_r = client.get(f"/products/{pid}")
         assert len(get_r.json()["data"]["images"]) == 1
+        assert get_r.json()["data"]["images"][0]["display_order"] == 0
 
-    def test_delete_primary_image_returns_400(self, client: TestClient):
+    def test_delete_cover_image_returns_400(self, client: TestClient):
+        create = client.post(
+            "/products",
+            json={
+                "seller_id": "seller-1",
+                "title": "Two imgs",
+                "description": "Desc",
+                "price": 10.0,
+                "stock": 1,
+            },
+        )
+        pid = create.json()["data"]["id"]
+        with patch(
+            "src.main.utils.storage_client.upload_image",
+            side_effect=["https://example.com/a.jpg", "https://example.com/b.jpg"],
+        ):
+            client.patch(
+                f"/products/{pid}/image",
+                files=[
+                    ("files", ("a.png", BytesIO(b"a"), "image/png")),
+                    ("files", ("b.png", BytesIO(b"b"), "image/png")),
+                ],
+            )
+        cover_id = next(
+            i["id"]
+            for i in client.get(f"/products/{pid}").json()["data"]["images"]
+            if i["display_order"] == 0
+        )
+
+        del_r = client.delete(f"/products/{pid}/images/{cover_id}")
+        assert del_r.status_code == 400
+
+    def test_delete_only_image_returns_400(self, client: TestClient):
         create = client.post(
             "/products",
             json={
@@ -706,14 +739,11 @@ class TestProductImagesIntegration:
                 f"/products/{pid}/image",
                 files=[("files", ("p.png", BytesIO(b"p"), "image/png"))],
             )
-        primary_id = next(
-            i["id"]
-            for i in client.get(f"/products/{pid}").json()["data"]["images"]
-            if i["is_primary"]
-        )
+        only_id = client.get(f"/products/{pid}").json()["data"]["images"][0]["id"]
 
-        del_r = client.delete(f"/products/{pid}/images/{primary_id}")
+        del_r = client.delete(f"/products/{pid}/images/{only_id}")
         assert del_r.status_code == 400
+        assert "at least one image" in del_r.json()["detail"].lower()
 
     def test_delete_unknown_image_id_returns_404(self, client: TestClient):
         create = client.post(
@@ -760,6 +790,115 @@ class TestProductImagesIntegration:
                 f"/products/{pid}/image",
                 files=[("files", ("z.png", BytesIO(b"z"), "image/png"))],
             )
+        assert bad.status_code == 400
+
+    def test_reorder_product_images_updates_display_order(self, client: TestClient):
+        create = client.post(
+            "/products",
+            json={
+                "seller_id": "seller-1",
+                "title": "Reorder me",
+                "description": "Desc",
+                "price": 10.0,
+                "stock": 1,
+            },
+        )
+        pid = create.json()["data"]["id"]
+        with patch(
+            "src.main.utils.storage_client.upload_image",
+            side_effect=[
+                "https://storage.example/a.jpg",
+                "https://storage.example/b.jpg",
+                "https://storage.example/c.jpg",
+            ],
+        ):
+            client.patch(
+                f"/products/{pid}/image",
+                files=[
+                    ("files", ("a.png", BytesIO(b"a"), "image/png")),
+                    ("files", ("b.png", BytesIO(b"b"), "image/png")),
+                    ("files", ("c.png", BytesIO(b"c"), "image/png")),
+                ],
+            )
+        imgs_before = client.get(f"/products/{pid}").json()["data"]["images"]
+        by_url = {i["url"]: i for i in imgs_before}
+        id_a = by_url["https://storage.example/a.jpg"]["id"]
+        id_b = by_url["https://storage.example/b.jpg"]["id"]
+        id_c = by_url["https://storage.example/c.jpg"]["id"]
+
+        reorder = client.patch(
+            f"/products/{pid}/images/reorder",
+            json={"image_ids": [id_c, id_a, id_b]},
+        )
+        assert reorder.status_code == 200
+        imgs = sorted(
+            reorder.json()["data"]["images"], key=lambda x: x["display_order"]
+        )
+        assert [i["url"] for i in imgs] == [
+            "https://storage.example/c.jpg",
+            "https://storage.example/a.jpg",
+            "https://storage.example/b.jpg",
+        ]
+        assert [i["display_order"] for i in imgs] == [0, 1, 2]
+
+    def test_reorder_product_images_wrong_ids_returns_400(self, client: TestClient):
+        create = client.post(
+            "/products",
+            json={
+                "seller_id": "seller-1",
+                "title": "R",
+                "description": "D",
+                "price": 10.0,
+                "stock": 1,
+            },
+        )
+        pid = create.json()["data"]["id"]
+        with patch(
+            "src.main.utils.storage_client.upload_image",
+            side_effect=["https://x.jpg", "https://y.jpg"],
+        ):
+            client.patch(
+                f"/products/{pid}/image",
+                files=[
+                    ("files", ("x.png", BytesIO(b"x"), "image/png")),
+                    ("files", ("y.png", BytesIO(b"y"), "image/png")),
+                ],
+            )
+        ids = [i["id"] for i in client.get(f"/products/{pid}").json()["data"]["images"]]
+        bad = client.patch(
+            f"/products/{pid}/images/reorder",
+            json={"image_ids": [ids[0], 999999]},
+        )
+        assert bad.status_code == 400
+
+    def test_reorder_product_images_duplicates_returns_400(self, client: TestClient):
+        create = client.post(
+            "/products",
+            json={
+                "seller_id": "seller-1",
+                "title": "R2",
+                "description": "D",
+                "price": 10.0,
+                "stock": 1,
+            },
+        )
+        pid = create.json()["data"]["id"]
+        with patch(
+            "src.main.utils.storage_client.upload_image",
+            side_effect=["https://x.jpg", "https://y.jpg"],
+        ):
+            client.patch(
+                f"/products/{pid}/image",
+                files=[
+                    ("files", ("x.png", BytesIO(b"x"), "image/png")),
+                    ("files", ("y.png", BytesIO(b"y"), "image/png")),
+                ],
+            )
+        ids = [i["id"] for i in client.get(f"/products/{pid}").json()["data"]["images"]]
+        bad = client.patch(
+            f"/products/{pid}/images/reorder",
+            json={"image_ids": [ids[0], ids[0]]},
+        )
         assert bad.status_code == 400
 
 
