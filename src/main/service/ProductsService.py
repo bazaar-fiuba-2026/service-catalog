@@ -207,7 +207,7 @@ class ProductsService:
     def upload_product_images(
         self, product_id: int, uploads: list[tuple[bytes, str, str | None]]
     ) -> Product:
-        """Upload image files to storage and append rows; first file is primary if none exist."""
+        """Upload image files to storage and append rows at the end of the gallery."""
         from src.main.utils.storage_client import upload_image
 
         if not uploads:
@@ -226,17 +226,41 @@ class ProductsService:
                 f"A product cannot have more than {MAX_PRODUCT_IMAGES} images"
             )
 
-        pairs: list[tuple[str, bool]] = []
+        base_order = self.repository.max_display_order(product_id) + 1
+        pairs: list[tuple[str, int]] = []
         for i, (file_bytes, filename, content_type) in enumerate(uploads):
             safe_name = f"{product_id}_{filename}"
             ct = content_type or "application/octet-stream"
             url = upload_image(file_bytes, safe_name, ct)
-            is_primary = current == 0 and i == 0
-            pairs.append((url, is_primary))
+            pairs.append((url, base_order + i))
 
         self.repository.append_product_images(product_id, pairs)
         updated = self.repository.get_by_id(product_id)
         return updated
+
+    def reorder_product_images(self, product_id: int, image_ids: list[int]) -> Product:
+        """Persist gallery order; position 0 is the catalog cover image."""
+        logger.info(f"Reordering {len(image_ids)} image(s) for product id={product_id}")
+        product = self.repository.get_by_id(product_id)
+        if product is None:
+            raise NotFoundError(f"Product with id {product_id} not found")
+
+        existing_ids = sorted(im.id for im in product.images)
+        if not existing_ids:
+            if image_ids:
+                raise BadRequestException(
+                    "image_ids must list exactly this product's images"
+                )
+            return product
+        if len(image_ids) != len(set(image_ids)):
+            raise BadRequestException("image_ids must not contain duplicates")
+        if sorted(image_ids) != existing_ids:
+            raise BadRequestException(
+                "image_ids must list exactly this product's images, in desired order"
+            )
+
+        self.repository.reorder_product_images(product_id, image_ids)
+        return self.repository.get_by_id(product_id)
 
     def delete_product_image(self, product_id: int, image_id: int) -> None:
         logger.info(f"Deleting image id={image_id} for product id={product_id}")
@@ -248,9 +272,15 @@ class ProductsService:
             raise NotFoundError(
                 f"Image with id {image_id} not found for product {product_id}"
             )
-        if match.is_primary:
-            raise BadRequestException("The primary product image cannot be deleted")
-        deleted = self.repository.delete_non_primary_image(product_id, image_id)
+        if len(product.images) <= 1:
+            raise BadRequestException("A product must have at least one image")
+        if match.display_order == 0:
+            raise BadRequestException(
+                "Cannot delete the cover image (first in gallery order); reorder first"
+            )
+        deleted = self.repository.delete_product_image_and_renumber(
+            product_id, image_id
+        )
         if not deleted:
             raise NotFoundError(
                 f"Image with id {image_id} not found for product {product_id}"

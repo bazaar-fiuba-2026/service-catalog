@@ -6,13 +6,16 @@ STOCK_QUERIES_SUBDIRECTORY = "stock"
 
 QUERY_CREATE_TABLE_PRODUCTS = "create_table_products.sql"
 QUERY_CREATE_TABLE_PRODUCT_IMAGES = "create_table_product_images.sql"
-QUERY_CREATE_INDEX_PRODUCT_IMAGES_PRIMARY = "create_index_product_images_primary.sql"
+QUERY_MIGRATE_PRODUCT_IMAGES_DISPLAY_ORDER = "migrate_product_images_display_order.sql"
 QUERY_MIGRATE_LEGACY_IMAGE_URL_TO_PRODUCT_IMAGES = (
     "migrate_legacy_image_url_to_product_images.sql"
 )
 QUERY_INSERT_PRODUCT_IMAGE = "insert_product_image.sql"
 QUERY_DELETE_PRODUCT_IMAGE = "delete_product_image.sql"
 QUERY_COUNT_PRODUCT_IMAGES = "count_product_images.sql"
+QUERY_RENUMBER_PRODUCT_IMAGES = "renumber_product_images.sql"
+QUERY_MAX_DISPLAY_ORDER = "max_display_order.sql"
+QUERY_BUMP_PRODUCT_IMAGES_DISPLAY_ORDER = "bump_product_images_display_order.sql"
 QUERY_CREATE_PRODUCT = "create_product.sql"
 QUERY_GET_ALL_PRODUCTS = "get_all_products.sql"
 QUERY_GET_PRODUCTS_FILTERED_BASE = "get_products_filtered_base.sql"

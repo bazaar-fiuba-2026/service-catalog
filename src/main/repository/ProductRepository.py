@@ -1,5 +1,5 @@
 import json
-from psycopg2.extras import RealDictCursor
+from psycopg2.extras import RealDictCursor, execute_values
 from src.main.utils.constants import (
     COL_ADMIN_ENABLED,
     COL_CATEGORY_ID,
@@ -40,10 +40,15 @@ from src.main.utils.constants import (
     QUERY_TOGGLE_PRODUCT_ADMIN_ENABLED,
     QUERY_UPDATE_PRODUCT,
     QUERY_INSERT_PRODUCT_IMAGE,
+    QUERY_MAX_DISPLAY_ORDER,
+    QUERY_RENUMBER_PRODUCT_IMAGES,
+    QUERY_BUMP_PRODUCT_IMAGES_DISPLAY_ORDER,
 )
 from src.main.service.model.Product import Product
 from src.main.service.model.ProductImage import ProductImage
 from src.main.repository.db_utils import get_db_connection, load_query
+
+_DISPLAY_ORDER_REORDER_BUMP = 1_000_000
 
 
 def _parse_row_images(row) -> list[ProductImage]:
@@ -60,7 +65,7 @@ def _parse_row_images(row) -> list[ProductImage]:
         ProductImage(
             id=int(item["id"]),
             url=str(item["url"]),
-            is_primary=bool(item["is_primary"]),
+            display_order=int(item["display_order"]),
         )
         for item in raw
     ]
@@ -113,34 +118,74 @@ class ProductRepository:
                 row = cur.fetchone()
                 return int(row["cnt"]) if row else 0
 
+    def max_display_order(self, product_id: int) -> int:
+        q = load_query(QUERY_MAX_DISPLAY_ORDER, PRODUCT_QUERIES_SUBDIRECTORY)
+        with get_db_connection() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute(q, (product_id,))
+                row = cur.fetchone()
+                return int(row["m"]) if row else -1
+
     def append_product_images(
-        self, product_id: int, items: list[tuple[str, bool]]
+        self, product_id: int, items: list[tuple[str, int]]
     ) -> list[ProductImage]:
         insert_q = load_query(QUERY_INSERT_PRODUCT_IMAGE, PRODUCT_QUERIES_SUBDIRECTORY)
         out: list[ProductImage] = []
         with get_db_connection() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                for url, is_primary in items:
-                    cur.execute(insert_q, (product_id, url, is_primary))
+                for url, display_order in items:
+                    cur.execute(insert_q, (product_id, url, display_order))
                     r = cur.fetchone()
                     out.append(
                         ProductImage(
                             id=int(r["id"]),
                             url=str(r["url"]),
-                            is_primary=bool(r["is_primary"]),
+                            display_order=int(r["display_order"]),
                         )
                     )
                 conn.commit()
         return out
 
-    def delete_non_primary_image(self, product_id: int, image_id: int) -> bool:
-        q = load_query(QUERY_DELETE_PRODUCT_IMAGE, PRODUCT_QUERIES_SUBDIRECTORY)
+    def delete_product_image_and_renumber(self, product_id: int, image_id: int) -> bool:
+        del_q = load_query(QUERY_DELETE_PRODUCT_IMAGE, PRODUCT_QUERIES_SUBDIRECTORY)
+        renum_q = load_query(
+            QUERY_RENUMBER_PRODUCT_IMAGES, PRODUCT_QUERIES_SUBDIRECTORY
+        )
         with get_db_connection() as conn:
-            with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute(q, (image_id, product_id))
-                deleted = cur.fetchone() is not None
+            with conn.cursor() as cur:
+                cur.execute(del_q, (image_id, product_id))
+                if cur.fetchone() is None:
+                    conn.rollback()
+                    return False
+                cur.execute(renum_q, (product_id,))
                 conn.commit()
-        return deleted
+        return True
+
+    def reorder_product_images(self, product_id: int, image_ids: list[int]) -> None:
+        """Set display_order from the given full order (0 .. n-1) in one statement."""
+        rows = [(img_id, pos, product_id) for pos, img_id in enumerate(image_ids)]
+        bump_q = load_query(
+            QUERY_BUMP_PRODUCT_IMAGES_DISPLAY_ORDER, PRODUCT_QUERIES_SUBDIRECTORY
+        )
+        sql = """
+            UPDATE product_images AS pi
+            SET display_order = v.display_order::int
+            FROM (VALUES %s) AS v(image_id, display_order, product_id)
+            WHERE pi.id = v.image_id AND pi.product_id = v.product_id
+        """
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    bump_q,
+                    (_DISPLAY_ORDER_REORDER_BUMP, product_id),
+                )
+                execute_values(
+                    cur,
+                    sql,
+                    rows,
+                    template="(%s::int, %s::int, %s::int)",
+                )
+                conn.commit()
 
     def get_all(self) -> list[Product]:
         query = load_query(QUERY_GET_ALL_PRODUCTS, PRODUCT_QUERIES_SUBDIRECTORY)

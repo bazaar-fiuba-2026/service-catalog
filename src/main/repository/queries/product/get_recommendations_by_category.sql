@@ -11,8 +11,8 @@ SELECT p.id, p.seller_id, p.title, p.description, p.price,
        (
          SELECT COALESCE(
            json_agg(
-             json_build_object('id', pi.id, 'url', pi.url, 'is_primary', pi.is_primary)
-             ORDER BY pi.is_primary DESC
+             json_build_object('id', pi.id, 'url', pi.url, 'display_order', pi.display_order)
+             ORDER BY pi.display_order
            ),
            '[]'::json
          )
