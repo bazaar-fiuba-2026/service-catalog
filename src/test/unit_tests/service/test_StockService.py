@@ -14,7 +14,17 @@ class TestStockService:
     @pytest.fixture
     def stock_service(self):
         mock_repository = Mock()
-        return StockService(repository=mock_repository)
+        mock_product_repository = Mock()
+        mock_notifications_client = Mock()
+        # Default: product lookup returns something, so the notify helper does fire.
+        mock_product_repository.get_by_id.return_value = Mock(
+            title="Sample Product", seller_id="seller-x"
+        )
+        return StockService(
+            repository=mock_repository,
+            product_repository=mock_product_repository,
+            notifications_client=mock_notifications_client,
+        )
 
     @pytest.fixture
     def sample_stock(self):
@@ -132,3 +142,71 @@ class TestStockService:
 
         with pytest.raises(NotFoundError):
             stock_service.delete_stock(999)
+
+    # --- Notifications fire-and-forget behavior ---
+
+    def test_adjust_decrease_fires_notification(self, stock_service):
+        updated = Stock(product_id=7, quantity=3, updated_at=datetime(2024, 1, 2))
+        stock_service.repository.adjust_decrease.return_value = updated
+
+        stock_service.adjust_stock(7, "decrease", 2)
+
+        stock_service.notifications_client.notify_stock_update.assert_called_once()
+        kwargs = stock_service.notifications_client.notify_stock_update.call_args.kwargs
+        assert kwargs["product_id"] == "7"
+        assert kwargs["product_title"] == "Sample Product"
+        assert kwargs["seller_id"] == "seller-x"
+        assert kwargs["current_stock"] == 3
+
+    def test_adjust_increase_fires_notification(self, stock_service):
+        updated = Stock(product_id=7, quantity=20, updated_at=datetime(2024, 1, 2))
+        stock_service.repository.adjust_increase.return_value = updated
+
+        stock_service.adjust_stock(7, "increase", 5)
+
+        stock_service.notifications_client.notify_stock_update.assert_called_once()
+        kwargs = stock_service.notifications_client.notify_stock_update.call_args.kwargs
+        assert kwargs["current_stock"] == 20
+
+    def test_create_stock_fires_notification(self, stock_service):
+        created = Stock(product_id=7, quantity=0, updated_at=datetime(2024, 1, 1))
+        stock_service.repository.create.return_value = created
+
+        stock_service.create_stock(7, 0)
+
+        stock_service.notifications_client.notify_stock_update.assert_called_once()
+        kwargs = stock_service.notifications_client.notify_stock_update.call_args.kwargs
+        assert kwargs["current_stock"] == 0
+
+    def test_failed_adjust_does_not_notify(self, stock_service):
+        # Insufficient stock case
+        stock_service.repository.adjust_decrease.return_value = None
+        stock_service.repository.get_by_product_id.return_value = Stock(
+            product_id=7, quantity=2, updated_at=datetime(2024, 1, 2)
+        )
+
+        with pytest.raises(ConflictException):
+            stock_service.adjust_stock(7, "decrease", 9999)
+
+        stock_service.notifications_client.notify_stock_update.assert_not_called()
+
+    def test_notification_swallows_errors(self, stock_service):
+        # If the notifications client itself raises, the stock change still succeeds.
+        updated = Stock(product_id=7, quantity=3, updated_at=datetime(2024, 1, 2))
+        stock_service.repository.adjust_decrease.return_value = updated
+        stock_service.notifications_client.notify_stock_update.side_effect = Exception(
+            "boom"
+        )
+
+        result = stock_service.adjust_stock(7, "decrease", 2)
+
+        assert result is updated  # adjust_stock still returned the new state
+
+    def test_notification_skipped_when_product_missing(self, stock_service):
+        updated = Stock(product_id=99, quantity=3, updated_at=datetime(2024, 1, 2))
+        stock_service.repository.adjust_decrease.return_value = updated
+        stock_service.product_repository.get_by_id.return_value = None
+
+        stock_service.adjust_stock(99, "decrease", 1)
+
+        stock_service.notifications_client.notify_stock_update.assert_not_called()
