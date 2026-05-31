@@ -32,6 +32,7 @@
   - [Formato de errores](#formato-de-errores)
 - [Testing](#testing)
 - [Decisiones de diseño y detalles de implementación](#decisiones-de-diseño-y-detalles-de-implementación)
+- [Monitoreo con Datadog](#monitoreo-con-datadog)
 
 ---
 
@@ -1080,3 +1081,41 @@ Cada fila tiene `display_order` entero por producto; `0` es la portada del catá
 ### Git
 
 Se trabaja mediante el flujo de _Git Flow_, partiendo desde `develop` y mergeando las ramas feature hacia ella mediante pull requests. Para releases se mergea hacia `main`.
+
+## Monitoreo con Datadog
+
+Este servicio emite metricas APM a Datadog automaticamente via el SDK [`ddtrace`](https://docs.datadoghq.com/tracing/trace_collection/dd_libraries/python/). No hay que escribir metricas a mano: el SDK instrumenta FastAPI, psycopg2 y httpx, y captura cantidad de requests, errores y tiempos de respuesta sin tocar el codigo de los controllers ni los repositories.
+
+La instrumentacion es **opt-in**: solo se activa cuando la variable de entorno `DD_API_KEY` esta definida. Si no esta, el SDK queda apagado y el servicio funciona exactamente igual que antes.
+
+### Variables de entorno
+
+| Variable | Descripcion | Default |
+| --- | --- | --- |
+| `DD_API_KEY` | API key de Datadog. Si esta vacia, el monitoreo no se activa. | (vacio) |
+| `DD_SITE` | Region de Datadog (us1/us5/eu1/etc). | `datadoghq.com` |
+| `DD_ENV` | Etiqueta de entorno (production, staging). | `production` |
+
+Las variables estan documentadas tambien en `.env-example`. **Nunca commitear el valor real de `DD_API_KEY`** — la key vive solo en Render como env var protegida.
+
+### Metricas emitidas
+
+El servicio aparece en el dashboard de Datadog con el tag `service:service-catalog`. Las metricas automaticas mas relevantes son:
+
+| Metrica Datadog | Que mide |
+| --- | --- |
+| `trace.fastapi.request.hits` | Cantidad de requests recibidas |
+| `trace.fastapi.request.errors` | Requests que terminaron con error (5xx) |
+| `trace.fastapi.request.duration` | Latencia por request (p50, p95, p99) |
+
+### Como consumir estas metricas desde el `api-gateway`
+
+El gateway puede consultar la Datadog Metrics API con queries como:
+
+```bash
+sum:trace.fastapi.request.hits{service:service-catalog}.as_count()
+sum:trace.fastapi.request.errors{service:service-catalog}.as_count()
+p95:trace.fastapi.request.duration{service:service-catalog}
+```
+
+Estas queries devuelven series temporales que el gateway agrega y mapea al payload del endpoint `GET /api/health/system` que consume el backoffice.
