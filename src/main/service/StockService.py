@@ -1,5 +1,7 @@
 from loguru import logger
+from src.main.clients.NotificationsClient import NotificationsClient
 from src.main.service.model.Stock import Stock
+from src.main.repository.ProductRepository import ProductRepository
 from src.main.repository.StockRepository import StockRepository
 from src.main.errors_middleware.exceptions.BadRequestException import (
     BadRequestException,
@@ -11,14 +13,45 @@ from src.main.errors_middleware.exceptions.ConflictException import ConflictExce
 class StockService:
     """Service for product stock operations."""
 
-    def __init__(self, repository: StockRepository = None):
+    def __init__(
+        self,
+        repository: StockRepository = None,
+        product_repository: ProductRepository = None,
+        notifications_client: NotificationsClient = None,
+    ):
         self.repository = repository or StockRepository()
+        self.product_repository = product_repository or ProductRepository()
+        self.notifications_client = notifications_client or NotificationsClient()
+
+    def _notify_stock_update(self, product_id: int, current_stock: int) -> None:
+        """Best-effort: ask the product info and ping notifications. Never raises."""
+        try:
+            product = self.product_repository.get_by_id(product_id)
+            if product is None:
+                logger.warning(
+                    f"Cannot notify stock-update; product {product_id} not found"
+                )
+                return
+            self.notifications_client.notify_stock_update(
+                product_id=str(product_id),
+                product_title=product.title,
+                seller_id=str(product.seller_id),
+                current_stock=current_stock,
+            )
+        except Exception:
+            logger.exception(
+                f"Stock-update notification helper failed product_id={product_id}"
+            )
 
     def create_stock(self, product_id: int, quantity: int) -> Stock:
         logger.info(f"Creating stock for product_id={product_id} quantity={quantity}")
         if quantity < 0:
             raise BadRequestException("Stock quantity must be a non-negative integer")
-        return self.repository.create(product_id, quantity)
+        created = self.repository.create(product_id, quantity)
+        # Si el producto arranca con stock por debajo del umbral o en 0, igual avisamos.
+        # Notifications decide si dispara o no segun su FSM.
+        self._notify_stock_update(product_id, created.quantity)
+        return created
 
     def get_stock(self, product_id: int) -> Stock:
         logger.info(f"Getting stock for product_id={product_id}")
@@ -39,9 +72,11 @@ class StockService:
             updated = self.repository.adjust_increase(product_id, amount)
             if updated is None:
                 raise NotFoundError(f"Stock record for product {product_id} not found")
+            self._notify_stock_update(product_id, updated.quantity)
             return updated
         updated = self.repository.adjust_decrease(product_id, amount)
         if updated is not None:
+            self._notify_stock_update(product_id, updated.quantity)
             return updated
         if self.repository.get_by_product_id(product_id) is None:
             raise NotFoundError(f"Stock record for product {product_id} not found")
