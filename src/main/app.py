@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import src.main.utils.dd_tracer
 import os
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
