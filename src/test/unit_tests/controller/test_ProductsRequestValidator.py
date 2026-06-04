@@ -7,6 +7,7 @@ from src.main.controller.model.product.request.ProductsRequestValidator import (
     validate_create_product,
     validate_update_product,
     validate_price_range,
+    validate_sorting_params,
     parse_recommendations_product_ids,
 )
 from src.main.errors_middleware.exceptions.BadRequestException import (
@@ -96,6 +97,21 @@ class TestValidateUpdateProduct:
     def test_whitespace_description_raises(self):
         with pytest.raises(BadRequestException):
             validate_update_product(make_update_request(description="   "))
+
+
+class TestValidateSortingParams:
+    def test_valid_params_ok(self):
+        validate_sorting_params("price", "ASC")
+
+    def test_invalid_sort_by_raises(self):
+        with pytest.raises(BadRequestException) as exc:
+            validate_sorting_params("title", "DESC")
+        assert "sort_by" in str(exc.value).lower()
+
+    def test_invalid_sort_order_raises(self):
+        with pytest.raises(BadRequestException) as exc:
+            validate_sorting_params("price", "UP")
+        assert "sort_order" in str(exc.value).lower()
 
 
 class TestValidatePriceRange:

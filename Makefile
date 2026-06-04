@@ -18,6 +18,10 @@ test:
 	docker compose run --rm --build -e PYTHONPATH=/app app pytest src/test/unit_tests src/test/integration_tests -v
 .PHONY: test
 
+test-cov:
+	docker compose run --rm --build -e PYTHONPATH=/app app pytest src/test/unit_tests -v --cov=src/main --cov-report=term-missing
+.PHONY: test-cov
+
 format:
 	docker compose run --rm --build -e PYTHONPATH=/app app ruff format src
 .PHONY: format

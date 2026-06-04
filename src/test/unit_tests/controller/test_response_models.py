@@ -59,6 +59,14 @@ class TestProductResponse:
         response = ProductResponse.from_(product)
         assert response.price == 7.0
 
+    def test_from_includes_category_when_present(self, sample_product):
+        sample_product.category_id = 3
+        sample_product.category_name = "Books"
+        response = ProductResponse.from_(sample_product)
+        assert response.category is not None
+        assert response.category.id == 3
+        assert response.category.name == "Books"
+
 
 class TestProductDataResponse:
     def test_wraps_single_response(self):
