@@ -111,7 +111,9 @@ class TestProductRepository:
             category_id=1,
         )
         created_row = _product_row(id=5)
-        with patch.object(repo, "get_by_id", return_value=repo._row_to_product(created_row)) as mock_get:
+        with patch.object(
+            repo, "get_by_id", return_value=repo._row_to_product(created_row)
+        ) as mock_get:
             with patch_db("src.main.repository.ProductRepository") as (_, cur):
                 cur.fetchone.return_value = {COL_ID: 5}
                 result = repo.create(product)
@@ -225,9 +227,7 @@ class TestProductRepository:
         conn.commit.assert_called_once()
 
     def test_reorder_product_images(self):
-        with patch(
-            "src.main.repository.ProductRepository.execute_values"
-        ) as mock_exec:
+        with patch("src.main.repository.ProductRepository.execute_values") as mock_exec:
             with patch_db("src.main.repository.ProductRepository") as (conn, _):
                 ProductRepository().reorder_product_images(1, [10, 11])
         conn.commit.assert_called_once()

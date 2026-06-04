@@ -14,7 +14,9 @@ class TestDbUtils:
         assert path.parent.name == "queries"
 
     def test_load_query_reads_file(self):
-        sql = db_utils.load_query("get_all_categories.sql", CATEGORY_QUERIES_SUBDIRECTORY)
+        sql = db_utils.load_query(
+            "get_all_categories.sql", CATEGORY_QUERIES_SUBDIRECTORY
+        )
         assert "SELECT" in sql.upper()
 
     @patch("src.main.repository.db_utils.psycopg2.connect")

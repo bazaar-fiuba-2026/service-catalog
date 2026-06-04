@@ -396,7 +396,9 @@ class TestProductsService:
         assert result == [log]
         products_service.audit_repository.list_by_product_id.assert_called_once_with(1)
 
-    def test_create_product_with_explicit_category_id(self, products_service, sample_product):
+    def test_create_product_with_explicit_category_id(
+        self, products_service, sample_product
+    ):
         from src.main.service.model.Category import Category
 
         products_service.category_repository.get_by_id.return_value = Category(
@@ -434,7 +436,9 @@ class TestProductsService:
         with pytest.raises(BadRequestException):
             products_service.create_product(rq)
 
-    def test_update_product_invalid_category_raises(self, products_service, sample_product):
+    def test_update_product_invalid_category_raises(
+        self, products_service, sample_product
+    ):
         from src.main.errors_middleware.exceptions.BadRequestException import (
             BadRequestException,
         )
@@ -451,7 +455,9 @@ class TestProductsService:
         with pytest.raises(BadRequestException):
             products_service.update_product(1, rq)
 
-    def test_update_product_repository_returns_none(self, products_service, sample_product):
+    def test_update_product_repository_returns_none(
+        self, products_service, sample_product
+    ):
         products_service.repository.get_by_id.return_value = sample_product
         products_service.repository.update.return_value = None
         rq = UpdateProductRequest(
@@ -522,9 +528,7 @@ class TestProductsService:
         products_service.repository.get_by_id.return_value = sample_product
         products_service.repository.count_images.return_value = 5
         with pytest.raises(BadRequestException):
-            products_service.upload_product_images(
-                1, [(b"x", "a.jpg", "image/jpeg")]
-            )
+            products_service.upload_product_images(1, [(b"x", "a.jpg", "image/jpeg")])
 
     def test_upload_product_images_ok(self, products_service, sample_product):
         products_service.repository.get_by_id.side_effect = [
@@ -597,7 +601,9 @@ class TestProductsService:
         ]
         result = products_service.reorder_product_images(1, [1])
         assert result == sample_product
-        products_service.repository.reorder_product_images.assert_called_once_with(1, [1])
+        products_service.repository.reorder_product_images.assert_called_once_with(
+            1, [1]
+        )
 
     def test_delete_product_image_not_found_product(self, products_service):
         products_service.repository.get_by_id.return_value = None
@@ -641,7 +647,9 @@ class TestProductsService:
             ProductImage(id=2, url="u2", display_order=1),
         ]
         products_service.repository.get_by_id.return_value = sample_product
-        products_service.repository.delete_product_image_and_renumber.return_value = True
+        products_service.repository.delete_product_image_and_renumber.return_value = (
+            True
+        )
         products_service.delete_product_image(1, 2)
         products_service.repository.delete_product_image_and_renumber.assert_called_once_with(
             1, 2
@@ -655,6 +663,8 @@ class TestProductsService:
             ProductImage(id=2, url="u2", display_order=1),
         ]
         products_service.repository.get_by_id.return_value = sample_product
-        products_service.repository.delete_product_image_and_renumber.return_value = False
+        products_service.repository.delete_product_image_and_renumber.return_value = (
+            False
+        )
         with pytest.raises(NotFoundError):
             products_service.delete_product_image(1, 2)
