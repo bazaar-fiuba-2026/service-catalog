@@ -1,5 +1,10 @@
 from src.main.errors_middleware.exception_mappers import ErrorMapper
-from src.main.utils.constants import ERROR_BAD_REQUEST, ERROR_NOT_FOUND, ERROR_TYPE
+from src.main.utils.constants import (
+    ERROR_BAD_REQUEST,
+    ERROR_CONFLICT,
+    ERROR_NOT_FOUND,
+    ERROR_TYPE,
+)
 
 
 class TestErrorMapper:
@@ -24,3 +29,12 @@ class TestErrorMapper:
         assert result.type == ERROR_TYPE
         assert result.detail == "product missing"
         assert result.instance == "/products/1"
+
+    def test_map_to_conflict_status(self):
+        result = ErrorMapper.map_to_conflict("stock conflict", "/stock/1")
+        assert result.status == 409
+
+    def test_map_to_conflict_fields(self):
+        result = ErrorMapper.map_to_conflict("insufficient stock", "/stock/1/adjust")
+        assert result.title == ERROR_CONFLICT
+        assert result.detail == "insufficient stock"

@@ -395,3 +395,276 @@ class TestProductsService:
 
         assert result == [log]
         products_service.audit_repository.list_by_product_id.assert_called_once_with(1)
+
+    def test_create_product_with_explicit_category_id(
+        self, products_service, sample_product
+    ):
+        from src.main.service.model.Category import Category
+
+        products_service.category_repository.get_by_id.return_value = Category(
+            id=2, name="Books"
+        )
+        rq = ProductRequest(
+            seller_id="seller-1",
+            title="T",
+            description="D",
+            price=10.0,
+            stock=3,
+            category_id=2,
+        )
+        products_service.repository.create.return_value = sample_product
+        with patch("src.main.service.ProductsService.StockService") as mock_cls:
+            mock_cls.return_value.create_stock.return_value = Mock(quantity=3)
+            products_service.create_product(rq)
+        products_service.category_repository.get_by_id.assert_called_once_with(2)
+        products_service.category_repository.get_by_name.assert_not_called()
+
+    def test_create_product_unknown_category_raises(self, products_service):
+        from src.main.errors_middleware.exceptions.BadRequestException import (
+            BadRequestException,
+        )
+
+        products_service.category_repository.get_by_id.return_value = None
+        rq = ProductRequest(
+            seller_id="s",
+            title="T",
+            description="D",
+            price=10.0,
+            stock=1,
+            category_id=99,
+        )
+        with pytest.raises(BadRequestException):
+            products_service.create_product(rq)
+
+    def test_update_product_invalid_category_raises(
+        self, products_service, sample_product
+    ):
+        from src.main.errors_middleware.exceptions.BadRequestException import (
+            BadRequestException,
+        )
+
+        products_service.repository.get_by_id.return_value = sample_product
+        products_service.category_repository.get_by_id.return_value = None
+        rq = UpdateProductRequest(
+            title="T",
+            description="D",
+            price=10.0,
+            changed_by="seller-1",
+            category_id=99,
+        )
+        with pytest.raises(BadRequestException):
+            products_service.update_product(1, rq)
+
+    def test_update_product_repository_returns_none(
+        self, products_service, sample_product
+    ):
+        products_service.repository.get_by_id.return_value = sample_product
+        products_service.repository.update.return_value = None
+        rq = UpdateProductRequest(
+            title="T",
+            description="D",
+            price=10.0,
+            changed_by="seller-1",
+        )
+        with pytest.raises(NotFoundError):
+            products_service.update_product(1, rq)
+
+    def test_set_product_seller_enabled_noop_when_unchanged(
+        self, products_service, sample_product
+    ):
+        sample_product.seller_enabled = True
+        sample_product.admin_enabled = True
+        products_service.repository.get_by_id.return_value = sample_product
+        result = products_service.set_product_seller_enabled(1, True, "seller-1")
+        assert result is sample_product
+        products_service.repository.toggle_seller_enabled.assert_not_called()
+
+    def test_set_product_seller_enabled_toggle_returns_none(
+        self, products_service, sample_product
+    ):
+        sample_product.seller_enabled = False
+        sample_product.admin_enabled = True
+        products_service.repository.get_by_id.return_value = sample_product
+        products_service.repository.toggle_seller_enabled.return_value = None
+        with pytest.raises(NotFoundError):
+            products_service.set_product_seller_enabled(1, True, "seller-1")
+
+    def test_set_product_admin_enabled_noop_when_unchanged(
+        self, products_service, sample_product
+    ):
+        sample_product.admin_enabled = True
+        products_service.repository.get_by_id.return_value = sample_product
+        result = products_service.set_product_admin_enabled(1, True, "admin-1")
+        assert result is sample_product
+        products_service.repository.toggle_admin_enabled.assert_not_called()
+
+    def test_set_product_admin_enabled_toggle_returns_none(
+        self, products_service, sample_product
+    ):
+        sample_product.admin_enabled = True
+        products_service.repository.get_by_id.return_value = sample_product
+        products_service.repository.toggle_admin_enabled.return_value = None
+        with pytest.raises(NotFoundError):
+            products_service.set_product_admin_enabled(1, False, "admin-1")
+
+    def test_upload_product_images_empty_raises(self, products_service):
+        from src.main.errors_middleware.exceptions.BadRequestException import (
+            BadRequestException,
+        )
+
+        with pytest.raises(BadRequestException):
+            products_service.upload_product_images(1, [])
+
+    def test_upload_product_images_not_found(self, products_service):
+        products_service.repository.get_by_id.return_value = None
+        with pytest.raises(NotFoundError):
+            products_service.upload_product_images(1, [(b"x", "a.jpg", "image/jpeg")])
+
+    def test_upload_product_images_exceeds_max(self, products_service, sample_product):
+        from src.main.errors_middleware.exceptions.BadRequestException import (
+            BadRequestException,
+        )
+
+        products_service.repository.get_by_id.return_value = sample_product
+        products_service.repository.count_images.return_value = 5
+        with pytest.raises(BadRequestException):
+            products_service.upload_product_images(1, [(b"x", "a.jpg", "image/jpeg")])
+
+    def test_upload_product_images_ok(self, products_service, sample_product):
+        products_service.repository.get_by_id.side_effect = [
+            sample_product,
+            sample_product,
+        ]
+        products_service.repository.count_images.return_value = 0
+        products_service.repository.max_display_order.return_value = -1
+        with patch(
+            "src.main.utils.storage_client.upload_image",
+            return_value="https://cdn/img.jpg",
+        ):
+            result = products_service.upload_product_images(
+                1, [(b"bytes", "pic.jpg", None)]
+            )
+        assert result == sample_product
+        products_service.repository.append_product_images.assert_called_once()
+
+    def test_reorder_product_images_not_found(self, products_service):
+        products_service.repository.get_by_id.return_value = None
+        with pytest.raises(NotFoundError):
+            products_service.reorder_product_images(1, [1])
+
+    def test_reorder_product_images_empty_gallery_with_ids_raises(
+        self, products_service, sample_product
+    ):
+        from src.main.errors_middleware.exceptions.BadRequestException import (
+            BadRequestException,
+        )
+
+        sample_product.images = []
+        products_service.repository.get_by_id.return_value = sample_product
+        with pytest.raises(BadRequestException):
+            products_service.reorder_product_images(1, [1])
+
+    def test_reorder_product_images_empty_gallery_ok(
+        self, products_service, sample_product
+    ):
+        sample_product.images = []
+        products_service.repository.get_by_id.return_value = sample_product
+        result = products_service.reorder_product_images(1, [])
+        assert result is sample_product
+
+    def test_reorder_product_images_duplicates_raises(
+        self, products_service, sample_product
+    ):
+        from src.main.errors_middleware.exceptions.BadRequestException import (
+            BadRequestException,
+        )
+
+        products_service.repository.get_by_id.return_value = sample_product
+        with pytest.raises(BadRequestException):
+            products_service.reorder_product_images(1, [1, 1])
+
+    def test_reorder_product_images_wrong_ids_raises(
+        self, products_service, sample_product
+    ):
+        from src.main.errors_middleware.exceptions.BadRequestException import (
+            BadRequestException,
+        )
+
+        products_service.repository.get_by_id.return_value = sample_product
+        with pytest.raises(BadRequestException):
+            products_service.reorder_product_images(1, [99])
+
+    def test_reorder_product_images_ok(self, products_service, sample_product):
+        products_service.repository.get_by_id.side_effect = [
+            sample_product,
+            sample_product,
+        ]
+        result = products_service.reorder_product_images(1, [1])
+        assert result == sample_product
+        products_service.repository.reorder_product_images.assert_called_once_with(
+            1, [1]
+        )
+
+    def test_delete_product_image_not_found_product(self, products_service):
+        products_service.repository.get_by_id.return_value = None
+        with pytest.raises(NotFoundError):
+            products_service.delete_product_image(1, 10)
+
+    def test_delete_product_image_not_found_image(
+        self, products_service, sample_product
+    ):
+        products_service.repository.get_by_id.return_value = sample_product
+        with pytest.raises(NotFoundError):
+            products_service.delete_product_image(1, 99)
+
+    def test_delete_product_image_last_image_raises(
+        self, products_service, sample_product
+    ):
+        from src.main.errors_middleware.exceptions.BadRequestException import (
+            BadRequestException,
+        )
+
+        products_service.repository.get_by_id.return_value = sample_product
+        with pytest.raises(BadRequestException):
+            products_service.delete_product_image(1, 1)
+
+    def test_delete_product_image_cover_raises(self, products_service, sample_product):
+        from src.main.errors_middleware.exceptions.BadRequestException import (
+            BadRequestException,
+        )
+
+        sample_product.images = [
+            ProductImage(id=1, url="u1", display_order=0),
+            ProductImage(id=2, url="u2", display_order=1),
+        ]
+        products_service.repository.get_by_id.return_value = sample_product
+        with pytest.raises(BadRequestException):
+            products_service.delete_product_image(1, 1)
+
+    def test_delete_product_image_ok(self, products_service, sample_product):
+        sample_product.images = [
+            ProductImage(id=1, url="u1", display_order=0),
+            ProductImage(id=2, url="u2", display_order=1),
+        ]
+        products_service.repository.get_by_id.return_value = sample_product
+        products_service.repository.delete_product_image_and_renumber.return_value = (
+            True
+        )
+        products_service.delete_product_image(1, 2)
+        products_service.repository.delete_product_image_and_renumber.assert_called_once_with(
+            1, 2
+        )
+
+    def test_delete_product_image_repo_returns_false(
+        self, products_service, sample_product
+    ):
+        sample_product.images = [
+            ProductImage(id=1, url="u1", display_order=0),
+            ProductImage(id=2, url="u2", display_order=1),
+        ]
+        products_service.repository.get_by_id.return_value = sample_product
+        products_service.repository.delete_product_image_and_renumber.return_value = (
+            False
+        )
+        with pytest.raises(NotFoundError):
+            products_service.delete_product_image(1, 2)
