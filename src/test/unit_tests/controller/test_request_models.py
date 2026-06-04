@@ -55,6 +55,12 @@ class TestProductRequest:
         )
         assert req.price == 9.99
 
+    def test_boolean_stock_raises(self):
+        with pytest.raises(BadRequestException):
+            ProductRequest(
+                seller_id="seller-1", title="T", description="D", price=10.0, stock=True
+            )
+
 
 class TestUpdateProductRequest:
     def test_valid_request_ok(self):

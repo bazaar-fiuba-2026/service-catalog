@@ -1,3 +1,7 @@
+from decimal import InvalidOperation
+
+import pytest
+
 from src.main.utils.round_helper import round_up_2
 
 
@@ -22,3 +26,7 @@ class TestRoundHelper:
 
     def test_returns_float(self):
         assert isinstance(round_up_2(3), float)
+
+    def test_invalid_value_raises(self):
+        with pytest.raises(InvalidOperation):
+            round_up_2(object())  # type: ignore[arg-type]
