@@ -1,5 +1,6 @@
 from loguru import logger
 from src.main.clients.NotificationsClient import NotificationsClient
+from src.main.clients.UsersClient import UsersClient
 from src.main.service.model.Stock import Stock
 from src.main.repository.ProductRepository import ProductRepository
 from src.main.repository.StockRepository import StockRepository
@@ -18,13 +19,22 @@ class StockService:
         repository: StockRepository = None,
         product_repository: ProductRepository = None,
         notifications_client: NotificationsClient = None,
+        users_client: UsersClient = None,
     ):
         self.repository = repository or StockRepository()
         self.product_repository = product_repository or ProductRepository()
         self.notifications_client = notifications_client or NotificationsClient()
+        self.users_client = users_client or UsersClient()
 
     def _notify_stock_update(self, product_id: int, current_stock: int) -> None:
-        """Best-effort: ask the product info and ping notifications. Never raises."""
+        """Best-effort: ask the product info and ping notifications. Never raises.
+
+        El catalog persiste el seller como username, pero notifications identifica
+        usuarios por UUID (asi matchea con los devices registrados desde mobile,
+        que usan el `sub` del JWT). Resolvemos username -> UUID antes de
+        despachar; si falla la resolucion, salteamos el dispatch porque mandarlo
+        con username garantiza delivered=false en notifications.
+        """
         try:
             product = self.product_repository.get_by_id(product_id)
             if product is None:
@@ -32,10 +42,20 @@ class StockService:
                     f"Cannot notify stock-update; product {product_id} not found"
                 )
                 return
+
+            seller_username = str(product.seller_id)
+            seller_uuid = self.users_client.get_user_uuid(seller_username)
+            if not seller_uuid:
+                logger.warning(
+                    f"Cannot resolve seller UUID for username={seller_username}; "
+                    f"skipping stock-update notification product_id={product_id}"
+                )
+                return
+
             self.notifications_client.notify_stock_update(
                 product_id=str(product_id),
                 product_title=product.title,
-                seller_id=str(product.seller_id),
+                seller_id=seller_uuid,
                 current_stock=current_stock,
             )
         except Exception:

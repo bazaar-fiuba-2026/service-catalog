@@ -16,14 +16,20 @@ class TestStockService:
         mock_repository = Mock()
         mock_product_repository = Mock()
         mock_notifications_client = Mock()
+        mock_users_client = Mock()
         # Default: product lookup returns something, so the notify helper does fire.
         mock_product_repository.get_by_id.return_value = Mock(
             title="Sample Product", seller_id="seller-x"
+        )
+        # Default: username -> UUID resolution succeeds.
+        mock_users_client.get_user_uuid.return_value = (
+            "11111111-2222-3333-4444-555555555555"
         )
         return StockService(
             repository=mock_repository,
             product_repository=mock_product_repository,
             notifications_client=mock_notifications_client,
+            users_client=mock_users_client,
         )
 
     @pytest.fixture
@@ -151,12 +157,28 @@ class TestStockService:
 
         stock_service.adjust_stock(7, "decrease", 2)
 
+        # Resolvemos username -> UUID antes de notificar para que matchee con los
+        # devices que el mobile registra usando el UUID del JWT.
+        stock_service.users_client.get_user_uuid.assert_called_once_with("seller-x")
         stock_service.notifications_client.notify_stock_update.assert_called_once()
         kwargs = stock_service.notifications_client.notify_stock_update.call_args.kwargs
         assert kwargs["product_id"] == "7"
         assert kwargs["product_title"] == "Sample Product"
-        assert kwargs["seller_id"] == "seller-x"
+        assert kwargs["seller_id"] == "11111111-2222-3333-4444-555555555555"
         assert kwargs["current_stock"] == 3
+
+    def test_notification_skipped_when_uuid_resolution_fails(self, stock_service):
+        # Si el users service no responde o el seller no existe, salteamos el
+        # dispatch (mandar con username garantiza delivered=false porque los
+        # devices estan guardados por UUID).
+        updated = Stock(product_id=7, quantity=3, updated_at=datetime(2024, 1, 2))
+        stock_service.repository.adjust_decrease.return_value = updated
+        stock_service.users_client.get_user_uuid.return_value = None
+
+        stock_service.adjust_stock(7, "decrease", 2)
+
+        stock_service.users_client.get_user_uuid.assert_called_once_with("seller-x")
+        stock_service.notifications_client.notify_stock_update.assert_not_called()
 
     def test_adjust_increase_fires_notification(self, stock_service):
         updated = Stock(product_id=7, quantity=20, updated_at=datetime(2024, 1, 2))
