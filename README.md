@@ -1093,7 +1093,7 @@ La instrumentacion es **opt-in**: solo se activa cuando la variable de entorno `
 | Variable | Descripcion | Default |
 | --- | --- | --- |
 | `DD_API_KEY` | API key de Datadog. Si esta vacia, el monitoreo no se activa. | (vacio) |
-| `DD_SITE` | Region de Datadog (us1/us5/eu1/etc). | `datadoghq.com` |
+| `DD_SITE` | Región de Datadog (us1/us5/eu1/etc). | `us5.datadoghq.com` |
 | `DD_ENV` | Etiqueta de entorno (production, staging). | `production` |
 
 Las variables estan documentadas tambien en `.env-example`. **Nunca commitear el valor real de `DD_API_KEY`** — la key vive solo en Render como env var protegida.
