@@ -31,6 +31,7 @@
     - [Eliminar stock de un producto](#eliminar-stock-de-un-producto)
   - [Formato de errores](#formato-de-errores)
 - [Testing](#testing)
+- [Diagramas](#diagramas)
 - [Decisiones de diseño y detalles de implementación](#decisiones-de-diseño-y-detalles-de-implementación)
 - [Monitoreo con Datadog](#monitoreo-con-datadog)
 
@@ -1012,6 +1013,22 @@ docker compose run --rm --build -e PYTHONPATH=/app app pytest src/test/integrati
 ### CI/CD
 
 El proyecto incluye un workflow de GitHub Actions que ejecuta los tests ante cada push o pull request hacia `main` o `develop`.
+
+---
+
+## Diagramas
+
+A continuación se muestran diagramas de arquitectura y flujo de datos.
+
+### Diagrama general de clases
+
+![](src/main/resources/images/diagrama_clases.png)
+
+### Diagramas de secuencia
+
+![](src/main/resources/images/diagrama_secuencia_1.png)
+
+![](src/main/resources/images/diagrama_secuencia_2.png)
 
 ---
 
