@@ -31,6 +31,7 @@
     - [Eliminar stock de un producto](#eliminar-stock-de-un-producto)
   - [Formato de errores](#formato-de-errores)
 - [Testing](#testing)
+- [Diagramas](#diagramas)
 - [Decisiones de diseño y detalles de implementación](#decisiones-de-diseño-y-detalles-de-implementación)
 - [Monitoreo con Datadog](#monitoreo-con-datadog)
 
@@ -1015,6 +1016,22 @@ El proyecto incluye un workflow de GitHub Actions que ejecuta los tests ante cad
 
 ---
 
+## Diagramas
+
+A continuación se muestran diagramas de arquitectura y flujo de datos.
+
+### Diagrama general de clases
+
+![](src/main/resources/images/diagrama_clases.png)
+
+### Diagramas de secuencia
+
+![](src/main/resources/images/diagrama_secuencia_1.png)
+
+![](src/main/resources/images/diagrama_secuencia_2.png)
+
+---
+
 ## Decisiones de diseño y detalles de implementación
 
 ### Middleware para errores
@@ -1093,7 +1110,7 @@ La instrumentacion es **opt-in**: solo se activa cuando la variable de entorno `
 | Variable | Descripcion | Default |
 | --- | --- | --- |
 | `DD_API_KEY` | API key de Datadog. Si esta vacia, el monitoreo no se activa. | (vacio) |
-| `DD_SITE` | Region de Datadog (us1/us5/eu1/etc). | `datadoghq.com` |
+| `DD_SITE` | Región de Datadog (us1/us5/eu1/etc). | `us5.datadoghq.com` |
 | `DD_ENV` | Etiqueta de entorno (production, staging). | `production` |
 
 Las variables estan documentadas tambien en `.env-example`. **Nunca commitear el valor real de `DD_API_KEY`** — la key vive solo en Render como env var protegida.
